@@ -1,0 +1,897 @@
+{
+ "questions": 48,
+ "classes": {
+  "JUDGE_MISS": 4,
+  "NOSTATE": 30,
+  "RERANK": 1,
+  "RECALL": 10,
+  "DISAGREE": 3
+ },
+ "subclasses": {
+  "JUDGE_MISS": 4,
+  "NOSTATE": 30,
+  "RERANK": 1,
+  "RECALL-query": 8,
+  "RECALL-index": 2,
+  "DISAGREE": 3
+ },
+ "classes_reference_fair": {
+  "JUDGE_MISS": 4,
+  "NOSTATE": 11,
+  "RERANK": 1,
+  "RECALL": 8,
+  "DISAGREE": 2
+ },
+ "reference_unfair_both": 22,
+ "rule": "NOSTATE = 30/48 >= 40%: next experiment on that side",
+ "labeller_agreement": 0.938,
+ "items": {
+  "everyday|administrative-everyday:qa:16c9313f2172a640": {
+   "class": "JUDGE_MISS",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G024",
+   "trace": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "everyday|administrative-everyday:qa:209e9d7611b86186": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G048",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|administrative-everyday:qa:28b4007a86428c04": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "partial",
+   "gid": "G043",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 95,
+    "rerank": 36,
+    "legs": [
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "everyday|administrative-everyday:qa:3ba193ab68eb3ace": {
+   "class": "RERANK",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G034",
+   "trace": {
+    "fused": 9,
+    "rerank": 26,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 3,
+    "rerank": 6,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "everyday|administrative-everyday:qa:6065979bfa3f2d7a": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G005",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 17,
+    "rerank": 41,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "everyday|administrative-everyday:qa:f2c59732b7e4c551": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G037",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 3,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:15670592f127747c": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G013",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:173df61b9393e971": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G019",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:1a078c2035b93644": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G003",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:1ab2b0e5d5eb58c8": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G035",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:1b41ad6ff0766c1a": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G044",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:1da1f36cfe43d160": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G014",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:1ff692995cf5fafd": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G039",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 53,
+    "rerank": 3,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:24093cdefaa32550": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G026",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:3feb51497d46e030": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G018",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 44,
+    "rerank": 12,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:41e0def52a8cab76": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G033",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:5b05394e23cdb089": {
+   "class": "RECALL-query",
+   "unfair_both": true,
+   "rule": "states",
+   "gid": "G031",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 63,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:5f332ce714533f25": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G002",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:7b2f67624dfd013c": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G045",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:8d567662d6b5601a": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G041",
+   "trace": {
+    "fused": 37,
+    "rerank": 91,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 32,
+    "rerank": 86,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:b1fe2e1d25964145": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "partial",
+   "gid": "G027",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:b9bd555b90fed45f": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G016",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:bd7c702555761da9": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "states",
+   "gid": "G021",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|civil-everyday:qa:ccb887e3ca9cbf5a": {
+   "class": "RECALL-index",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G017",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "everyday|civil-everyday:qa:fd618226f7aa5772": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G032",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "everyday|criminal-everyday:qa:15b6ddc1da3f65c2": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G042",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 92,
+    "rerank": 4,
+    "legs": [
+     "criminal-v1:sparse"
+    ]
+   }
+  },
+  "formal|administrative-pilot-200:qa:16c9313f2172a640": {
+   "class": "JUDGE_MISS",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G001",
+   "trace": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:173df61b9393e971": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G047",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:1ab2b0e5d5eb58c8": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G004",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:1b41ad6ff0766c1a": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G012",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:1da1f36cfe43d160": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G036",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:24950db047989ef2": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G023",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:5b05394e23cdb089": {
+   "class": "RECALL-query",
+   "unfair_both": true,
+   "rule": "states",
+   "gid": "G015",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 12,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:8d567662d6b5601a": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G007",
+   "trace": {
+    "fused": 36,
+    "rerank": 71,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 32,
+    "rerank": 65,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:8fcb5e14d4af393c": {
+   "class": "RECALL-index",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G010",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:dense"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:b1fe2e1d25964145": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "partial",
+   "gid": "G030",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:b96a1fd2463b7403": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G006",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:b9bd555b90fed45f": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G020",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:bd7c702555761da9": {
+   "class": "DISAGREE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G009",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|civil-pilot-200:qa:c342b29f7276d6fb": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G008",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 96,
+    "rerank": 1,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|civil-pilot-200:qa:fd618226f7aa5772": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G025",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|criminal-pilot-200:qa:15b6ddc1da3f65c2": {
+   "class": "RECALL-query",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G028",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "criminal-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 92,
+    "rerank": 5,
+    "legs": [
+     "criminal-v1:sparse"
+    ]
+   }
+  },
+  "formal|crossdomain-60:qa:04e2bd451338d0833b49": {
+   "class": "DISAGREE",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G029",
+   "trace": {
+    "fused": 8,
+    "rerank": 77,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 5,
+    "rerank": 32,
+    "legs": [
+     "civil-v1:dense",
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|crossdomain-60:qa:11c4f3a7bfddb18bdc97": {
+   "class": "NOSTATE",
+   "unfair_both": false,
+   "rule": "states",
+   "gid": "G046",
+   "trace": {
+    "fused": 96,
+    "rerank": 60,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 93,
+    "rerank": 43,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|crossdomain-60:qa:496e45f004f6cf226a73": {
+   "class": "JUDGE_MISS",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G022",
+   "trace": {
+    "fused": 3,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  },
+  "formal|crossdomain-60:qa:55af4b0e480230cfc4ac": {
+   "class": "NOSTATE",
+   "unfair_both": true,
+   "rule": "first",
+   "gid": "G040",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": [
+     "civil-v1:sparse"
+    ]
+   }
+  },
+  "formal|crossdomain-60:qa:9dd70b9d0204286e6fd1": {
+   "class": "DISAGREE",
+   "unfair_both": false,
+   "rule": "first",
+   "gid": "G011",
+   "trace": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   },
+   "oracle": {
+    "fused": null,
+    "rerank": null,
+    "legs": []
+   }
+  },
+  "formal|crossdomain-60:qa:e367ceb234e503b973da": {
+   "class": "JUDGE_MISS",
+   "unfair_both": false,
+   "rule": "partial",
+   "gid": "G038",
+   "trace": {
+    "fused": 3,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   },
+   "oracle": {
+    "fused": 1,
+    "rerank": 1,
+    "legs": [
+     "administrative-v1:dense",
+     "administrative-v1:sparse"
+    ]
+   }
+  }
+ }
+}
