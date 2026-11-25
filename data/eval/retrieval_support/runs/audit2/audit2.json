@@ -1,0 +1,45 @@
+{
+ "items": 253,
+ "keep_drop_agreement": 0.968,
+ "kept": 149,
+ "rule": "eval-set v3 = kept set; kept < 150, low power",
+ "supports_no_both": 78,
+ "answers_no_both": 90,
+ "v2": {
+  "n": 253,
+  "L3_agree": "210/253 = 0.83 [0.78, 0.87]",
+  "L1_covered": "145/253 = 0.57 [0.51, 0.63]",
+  "supported@5_cut": "194/253 = 0.77 [0.71, 0.81]",
+  "supported@5_full": "209/253 = 0.83 [0.77, 0.87]",
+  "supported@20_full": "224/253 = 0.89 [0.84, 0.92]",
+  "statute": 125,
+  "everyday": 110
+ },
+ "v3": {
+  "n": 149,
+  "L3_agree": "140/149 = 0.94 [0.89, 0.97]",
+  "L1_covered": "126/149 = 0.85 [0.78, 0.89]",
+  "supported@5_cut": "142/149 = 0.95 [0.91, 0.98]",
+  "supported@5_full": "146/149 = 0.98 [0.94, 0.99]",
+  "supported@20_full": "148/149 = 0.99 [0.96, 1.00]",
+  "statute": 102,
+  "everyday": 57
+ },
+ "dropped": {
+  "n": 104,
+  "L3_agree": "70/104 = 0.67 [0.58, 0.76]",
+  "L1_covered": "19/104 = 0.18 [0.12, 0.27]",
+  "supported@5_cut": "52/104 = 0.50 [0.41, 0.59]",
+  "supported@5_full": "63/104 = 0.61 [0.51, 0.69]",
+  "supported@20_full": "76/104 = 0.73 [0.64, 0.81]",
+  "statute": 23,
+  "everyday": 53
+ },
+ "report_only": {
+  "prior_unfair_in_v2": 45,
+  "prior_unfair_dropped": 44,
+  "ref_wrong_in_v2": 17,
+  "ref_wrong_dropped": 16,
+  "dropped_without_prior_unfair": 60
+ }
+}
