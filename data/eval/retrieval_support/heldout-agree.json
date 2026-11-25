@@ -1,0 +1,39 @@
+{
+ "truth": "heldout",
+ "items": 57,
+ "truth_supported": 56,
+ "judge_accuracy": "54/57 = 0.95 [0.86, 0.98]",
+ "judge_precision": "54/55 = 0.98 [0.90, 1.00]",
+ "judge_recall": "54/56 = 0.96 [0.88, 0.99]",
+ "l1_accuracy": "47/57 = 0.82 [0.71, 0.90]",
+ "l1_precision": "46/46 = 1.00 [0.92, 1.00]",
+ "l1_recall": "46/56 = 0.82 [0.70, 0.90]",
+ "gates": {
+  "accuracy>=0.80": true,
+  "precision>=0.85": true,
+  "beats_l1": true
+ },
+ "errors": [
+  {
+   "set": "everyday",
+   "key": "criminal-everyday:qa:230f109fdbf3f1a4",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "crossdomain-60:qa:e367ceb234e503b973da",
+   "truth": 1,
+   "judge": 0,
+   "l1": 1
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:8fcb5e14d4af393c",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  }
+ ]
+}
