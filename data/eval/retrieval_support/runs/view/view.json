@@ -1,0 +1,33 @@
+{
+ "questions": 253,
+ "cut": {
+  "supported@5": 194,
+  "supported@20": 213
+ },
+ "full": {
+  "supported@5": 209,
+  "supported@20": 224
+ },
+ "d_raw": 16,
+ "d_raw_rate": 0.063,
+ "lost_at5": 1,
+ "candidates": 16,
+ "candidates_agree": 13,
+ "candidates_both_yes": 7,
+ "precision": 0.538,
+ "precision_ci": [
+  0.291,
+  0.768
+ ],
+ "d": 0.034,
+ "d_ci": [
+  0.018,
+  0.049
+ ],
+ "rule": "0.02 <= D < 0.05: report and decide with the user",
+ "ci_spans_zones": true,
+ "candidates_reference_unfair_both": 3,
+ "decoys": 15,
+ "decoys_both_yes": 3,
+ "labeller_agreement_all": 0.839
+}

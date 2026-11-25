@@ -1,0 +1,14 @@
+{
+ "questions": 253,
+ "cut": {
+  "supported@5": 194,
+  "supported@20": 213
+ },
+ "full": {
+  "supported@5": 209,
+  "supported@20": 224
+ },
+ "d_raw": 16,
+ "d_raw_rate": 0.063,
+ "lost_at5": 1
+}

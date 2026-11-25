@@ -1,0 +1,250 @@
+{
+ "V001": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:5f332ce714533f25",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "부산지방법원동부지원-2021가단211862_chunk_0001",
+  "chars": 2652
+ },
+ "V002": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:1a078c2035b93644",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "수원지방법원평택지원-2020가합8939_chunk_0001",
+  "chars": 3233
+ },
+ "V003": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:b3bd92902744b657",
+  "rank": 5,
+  "candidate": false,
+  "chunk_id": "서울고등법원-2012나40341_chunk_0001",
+  "chars": 3456
+ },
+ "V004": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:d87229addb697220",
+  "rank": 5,
+  "candidate": false,
+  "chunk_id": "criminal::HS_K_19367::chunk_0002",
+  "chars": 3337
+ },
+ "V005": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:becbb509714f8171",
+  "rank": 4,
+  "candidate": false,
+  "chunk_id": "2021-15768_chunk_0001",
+  "chars": 2548
+ },
+ "V006": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:3430280524c7ae1b",
+  "rank": 4,
+  "candidate": false,
+  "chunk_id": "수원지방법원평택지원-2018가합11130_chunk_0003",
+  "chars": 2860
+ },
+ "V007": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:4ceb9abbaaa51b333a5b",
+  "rank": 2,
+  "candidate": false,
+  "chunk_id": "수원지방법원-2017나87739_chunk_0000",
+  "chars": 1623
+ },
+ "V008": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:d79bffbd37558289",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "criminal::HS_K_156093::chunk_0007",
+  "chars": 3293
+ },
+ "V009": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:7b2f67624dfd013c",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "의정부지방법원-2015가단16040_chunk_0002",
+  "chars": 3416
+ },
+ "V010": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:19f8766271d3d924",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "대구지방법원-2019가단8860_chunk_0000",
+  "chars": 2345
+ },
+ "V011": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:b96a1fd2463b7403",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "서울남부지방법원-2014가단217918_chunk_0001",
+  "chars": 2477
+ },
+ "V012": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:d79bffbd37558289",
+  "rank": 5,
+  "candidate": true,
+  "chunk_id": "criminal::HS_K_156093::chunk_0002",
+  "chars": 3496
+ },
+ "V013": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:8fcb5e14d4af393c",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "대구고등법원-2022나22006_chunk_0001",
+  "chars": 3353
+ },
+ "V014": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:24950db047989ef2",
+  "rank": 3,
+  "candidate": true,
+  "chunk_id": "서울고등법원-2018나2017851_chunk_0002",
+  "chars": 3322
+ },
+ "V015": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:bded302852b27910",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "administrative::HJ_B_004242::chunk_0011",
+  "chars": 3499
+ },
+ "V016": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:41e0def52a8cab76",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "criminal::HS_P_311109::chunk_0000",
+  "chars": 2362
+ },
+ "V017": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:661d519a2b8a0aef",
+  "rank": 3,
+  "candidate": true,
+  "chunk_id": "인천지방법원-2017가단200121_chunk_0001",
+  "chars": 3458
+ },
+ "V018": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:9dd70b9d0204286e6fd1",
+  "rank": 3,
+  "candidate": true,
+  "chunk_id": "administrative::HJ_P_103783::chunk_0000",
+  "chars": 2782
+ },
+ "V019": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:431d9b27735c281f",
+  "rank": 2,
+  "candidate": false,
+  "chunk_id": "부산지방법원-2022나50663_chunk_0001",
+  "chars": 2079
+ },
+ "V020": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:5f332ce714533f25",
+  "rank": 1,
+  "candidate": true,
+  "chunk_id": "춘천지방법원강릉지원-2021가단34441_chunk_0002",
+  "chars": 3421
+ },
+ "V021": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:431d9b27735c281f",
+  "rank": 1,
+  "candidate": true,
+  "chunk_id": "수원지방법원-2019나5151_chunk_0003",
+  "chars": 2770
+ },
+ "V022": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:41e0def52a8cab76",
+  "rank": 1,
+  "candidate": false,
+  "chunk_id": "서울북부지방법원-2019나32857_chunk_0001",
+  "chars": 3489
+ },
+ "V023": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:5f332ce714533f25",
+  "rank": 5,
+  "candidate": false,
+  "chunk_id": "서울중앙지방법원-2018가단5183562_chunk_0001",
+  "chars": 3122
+ },
+ "V024": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:ccb887e3ca9cbf5a",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "수원지방법원성남지원-2020고단2747_chunk_0000",
+  "chars": 2268
+ },
+ "V025": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:19f8766271d3d924",
+  "rank": 5,
+  "candidate": true,
+  "chunk_id": "서울북부지방법원-2017나33030_chunk_0002",
+  "chars": 2336
+ },
+ "V026": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:5f332ce714533f25",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "춘천지방법원강릉지원-2021가단34441_chunk_0002",
+  "chars": 3421
+ },
+ "V027": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:c342b29f7276d6fb",
+  "rank": 3,
+  "candidate": false,
+  "chunk_id": "서울북부지방법원-2017나35449_chunk_0001",
+  "chars": 3425
+ },
+ "V028": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:b1fe2e1d25964145",
+  "rank": 4,
+  "candidate": false,
+  "chunk_id": "administrative::HJ_P_339363::chunk_0004",
+  "chars": 3452
+ },
+ "V029": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:c342b29f7276d6fb",
+  "rank": 2,
+  "candidate": true,
+  "chunk_id": "administrative::HJ_K_162761::chunk_0000",
+  "chars": 3428
+ },
+ "V030": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:e367ceb234e503b973da",
+  "rank": 1,
+  "candidate": true,
+  "chunk_id": "administrative::HJ_H_325069::chunk_0000",
+  "chars": 1690
+ },
+ "V031": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:431d9b27735c281f",
+  "rank": 3,
+  "candidate": true,
+  "chunk_id": "대법원-2012다74236_chunk_0001",
+  "chars": 3466
+ }
+}
