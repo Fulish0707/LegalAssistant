@@ -1,6 +1,6 @@
 """Step 2: blind packets of wrong answers plus 30 correct controls, 10 items per packet.
 
-usage (repo root): .venv/bin/python data/eval/error_attribution/packet.py OUT_DIR
+usage (repo root): .venv/bin/python data/eval/error_attribution/packet.py OUT_DIR [RUN_DIR]   (default runs/)
 Writes OUT_DIR/packet-NN.md (labellers) and OUT_DIR/key.json (item -> question key, control flag; not for labellers).
 """
 import json
@@ -12,8 +12,9 @@ SEED, CONTROLS, CHUNK, CUT = 20261126, 30, 10, 1500
 F = Path(__file__).resolve().parent
 FT = F.parent / "reports/chat_pipeline/final-test-2026-10-06"
 out = Path(sys.argv[1])
+RUN = Path(sys.argv[2]) if len(sys.argv) > 2 else F / "runs"
 out.mkdir(parents=True, exist_ok=False)
-rows = json.loads((F / "runs/rows.json").read_text(encoding="utf-8"))
+rows = json.loads((RUN / "rows.json").read_text(encoding="utf-8"))
 graded = [r for r in rows if r["graded"]]
 wrong = [r for r in graded if not r["agree"]]
 rng = random.Random(SEED)
@@ -23,7 +24,7 @@ rng.shuffle(items)
 
 pairs, frozen = {}, {}
 for s in ("formal", "everyday"):
-    pairs[s] = {r["key"]: r for r in map(json.loads, open(F / "runs" / s / "answer_pairs.jsonl", encoding="utf-8"))}
+    pairs[s] = {r["key"]: r for r in map(json.loads, open(RUN / s / "answer_pairs.jsonl", encoding="utf-8"))}
     frozen[s] = {r["key"]: r for r in map(json.loads, open(FT / f"{s}.frozen.jsonl", encoding="utf-8"))}
 
 HEADER = """# 원인 분류 패킷 {n}

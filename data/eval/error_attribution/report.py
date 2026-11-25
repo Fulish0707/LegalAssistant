@@ -1,15 +1,17 @@
 """Step 1 report: L1 retrieval coverage x L3 conclusion agreement for the EXAONE answers.
 
-usage (repo root): .venv/bin/python data/eval/error_attribution/report.py
+usage (repo root): .venv/bin/python data/eval/error_attribution/report.py [RUN_DIR]   (default runs/)
 Coverage is the 2026-10-06 definition (final-test-2026-10-06/report.py), copied unchanged.
-Also writes runs/rows.json (one row per question) for packet.py.
+Also writes <run>/rows.json (one row per question) for packet.py.
 """
 import json
+import sys
 import math
 import re
 from pathlib import Path
 
 F = Path(__file__).resolve().parent
+RUN = Path(sys.argv[1]) if len(sys.argv) > 1 else F / "runs"
 CP = F.parent / "reports/chat_pipeline"
 FT = CP / "final-test-2026-10-06"
 norm = lambda s: re.sub(r"[\s·ㆍ]+", "", s or "")  # noqa: E731
@@ -41,14 +43,14 @@ def wilson(k, n):
 rows = []
 for s in ("formal", "everyday"):
     fz = {r["key"]: r for r in jl(FT / f"{s}.frozen.jsonl")}
-    pairs = {r["key"]: r for r in jl(F / "runs" / s / "answer_pairs.jsonl")}
-    jud = {r["key"]: r for r in jl(F / "runs" / s / "answer_judgments-core.jsonl")}
+    pairs = {r["key"]: r for r in jl(RUN / s / "answer_pairs.jsonl")}
+    jud = {r["key"]: r for r in jl(RUN / s / "answer_judgments-core.jsonl")}
     for k, p in pairs.items():
         j = jud.get(k, {})
         rows.append({"set": s, "key": k, "statute": "::statute::" in p["gold"][0], "covered": covered(p, fz[k]["hits"][:5]),
                      "kind": p["kind"], "graded": j.get("status") == "graded",
                      "agree": bool((j.get("metrics") or {}).get("conclusion_correct"))})
-(F / "runs" / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+(RUN / "rows.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def line(label, sel, field="agree"):
