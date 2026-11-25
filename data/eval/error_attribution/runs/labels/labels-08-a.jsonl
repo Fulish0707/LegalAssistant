@@ -1,0 +1,7 @@
+{"item": "E071", "agree": "yes", "reference_fair": "yes", "support": "shown", "answer_vs_evidence": "faithful", "quote": "개발사업을 시행하려는 자는 도지사의 시행승인을 받아야 한다"}
+{"item": "E072", "agree": "partial", "reference_fair": "yes", "support": "shown", "answer_vs_evidence": "faithful", "quote": "그 범인 외의 자를 상대로 집행할 수 있다"}
+{"item": "E073", "agree": "no", "reference_fair": "no", "support": "none", "answer_vs_evidence": "faithful", "quote": "민법에서 정한 연 5%, 그 다음날부터"}
+{"item": "E074", "agree": "partial", "reference_fair": "yes", "support": "shown", "answer_vs_evidence": "misread", "quote": "위 법조의 규정에 위반되는 것으로서 무효이다"}
+{"item": "E075", "agree": "partial", "reference_fair": "yes", "support": "none", "answer_vs_evidence": "added", "quote": ""}
+{"item": "E076", "agree": "partial", "reference_fair": "yes", "support": "shown", "answer_vs_evidence": "misread", "quote": "승낙만 있으면 곧 계약이 성립하는 구체적, 확정적 의사표시"}
+{"item": "E077", "agree": "yes", "reference_fair": "yes", "support": "shown", "answer_vs_evidence": "faithful", "quote": "특수관계자 등의 시청점유율을 합산하여 산정한다"}

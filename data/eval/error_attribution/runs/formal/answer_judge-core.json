@@ -1,0 +1,8 @@
+{
+  "rubric": "answer-core-v1",
+  "model": "ollama:qwen3:8b",
+  "core_system_sha256": "75e9f8bdde38730e2ea5960850bfa9ee61fad90abccc403f1cde02e3d9a710e9",
+  "check_system_sha256": "0cefcb5a891f02cadfe32d40a2f8358d7c7e2bfd5f360901e76a45790df23de4",
+  "temperature": 0.0,
+  "pass_rule": "core stated in an existing sentence and not contradicted; the condition is recorded, not required"
+}

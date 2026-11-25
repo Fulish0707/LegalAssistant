@@ -1,0 +1,541 @@
+{
+ "E001": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:431d9b27735c281f",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E002": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:1b41ad6ff0766c1a",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E003": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:1da1f36cfe43d160",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E004": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:04e2bd451338d0833b49",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E005": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:661d519a2b8a0aef",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E006": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:28b99b687cf99099fbed",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E007": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:186fee9e7070acd5",
+  "control": false,
+  "covered": true,
+  "statute": false
+ },
+ "E008": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:3ba193ab68eb3ace",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E009": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:34738d3e058f3293",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E010": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:15b6ddc1da3f65c2",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E011": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:bd7c702555761da9",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E012": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:11c4f3a7bfddb18bdc97",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E013": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:24093cdefaa32550",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E014": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:1f9c8226322816ee5c8b",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E015": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:1aff94ab6cf049db",
+  "control": true,
+  "covered": true,
+  "statute": false
+ },
+ "E016": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:1d9a28cae72664ab",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E017": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:fd618226f7aa5772",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E018": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:84bfcea3825a0b61a5d6",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E019": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:95cf32bf2480ce3f",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E020": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:19f8766271d3d924",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E021": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:173df61b9393e971",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E022": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:c3b4150949d7ee96",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E023": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:f4da029f2798bb3e",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E024": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:4ceb9abbaaa51b333a5b",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E025": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:bd7c702555761da9",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E026": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:33262f97f1ae0869",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E027": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:95cf32bf2480ce3f",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E028": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:15670592f127747c",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E029": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:dd63804fc507c8c9",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E030": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:626077107b2ae894",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E031": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:28b4007a86428c04",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E032": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:265d4eec73f5132d",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E033": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:e08851f86503a9de",
+  "control": false,
+  "covered": true,
+  "statute": false
+ },
+ "E034": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:1ff692995cf5fafd",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E035": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:27f7a51adb754a7a",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E036": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:c342b29f7276d6fb",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E037": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:6065979bfa3f2d7a",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E038": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:8528f65cec0f1b88",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E039": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:d87229addb697220",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E040": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:e08851f86503a9de",
+  "control": false,
+  "covered": true,
+  "statute": false
+ },
+ "E041": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:1bc77fcdaf5d4d27",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E042": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:14082ca65d98468b",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E043": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:d87229addb697220",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E044": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:3bead154f33fca24",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E045": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:209e9d7611b86186",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E046": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:1da1f36cfe43d160",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E047": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:b9bd555b90fed45f",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E048": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:f2c59732b7e4c551",
+  "control": false,
+  "covered": false,
+  "statute": true
+ },
+ "E049": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:2a0b09d536f451e0",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E050": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:917ffd85c8eac96c",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E051": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:19091c089a0ec498",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E052": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:1aff94ab6cf049db",
+  "control": true,
+  "covered": true,
+  "statute": false
+ },
+ "E053": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:9086d8ea866455d5",
+  "control": true,
+  "covered": true,
+  "statute": false
+ },
+ "E054": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:d300716004f946b9",
+  "control": true,
+  "covered": true,
+  "statute": false
+ },
+ "E055": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:b1fe2e1d25964145",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E056": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:10c0f25b515e7407ae39",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E057": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:24093cdefaa32550",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E058": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:97c381dd0c55cb42",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E059": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:e832a02fa1ad41b3",
+  "control": true,
+  "covered": true,
+  "statute": false
+ },
+ "E060": {
+  "set": "formal",
+  "key": "crossdomain-60:qa:f91313ba12d18b9a869d",
+  "control": false,
+  "covered": true,
+  "statute": false
+ },
+ "E061": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:33262f97f1ae0869",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E062": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:b9bd555b90fed45f",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E063": {
+  "set": "formal",
+  "key": "administrative-pilot-200:qa:209e9d7611b86186",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E064": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:173df61b9393e971",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E065": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:b40a8bbff3b96a1c",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E066": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:661d519a2b8a0aef",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E067": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:7b2f67624dfd013c",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E068": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:265d4eec73f5132d",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E069": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:8528f65cec0f1b88",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E070": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:1b41ad6ff0766c1a",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E071": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:c433b0e428c3753e",
+  "control": true,
+  "covered": true,
+  "statute": true
+ },
+ "E072": {
+  "set": "everyday",
+  "key": "criminal-everyday:qa:d79bffbd37558289",
+  "control": false,
+  "covered": true,
+  "statute": true
+ },
+ "E073": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:b1fe2e1d25964145",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E074": {
+  "set": "everyday",
+  "key": "administrative-everyday:qa:1cedf99a031ec887",
+  "control": false,
+  "covered": true,
+  "statute": false
+ },
+ "E075": {
+  "set": "everyday",
+  "key": "civil-everyday:qa:41e0def52a8cab76",
+  "control": true,
+  "covered": false,
+  "statute": false
+ },
+ "E076": {
+  "set": "formal",
+  "key": "civil-pilot-200:qa:f81f8ed7988f428c",
+  "control": false,
+  "covered": false,
+  "statute": false
+ },
+ "E077": {
+  "set": "formal",
+  "key": "criminal-pilot-200:qa:b8ef8946e51fb600",
+  "control": true,
+  "covered": true,
+  "statute": true
+ }
+}
