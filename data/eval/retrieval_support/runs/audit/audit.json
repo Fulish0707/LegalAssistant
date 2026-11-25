@@ -1,0 +1,58 @@
+{
+ "items": 274,
+ "keep_drop_agreement": 0.989,
+ "kept": 253,
+ "rule": "eval-set v2 = kept set",
+ "answers_no_both": 6,
+ "general_no_both": 15,
+ "all": {
+  "n": 274,
+  "L3_agree": "227/274 = 0.83 [0.78, 0.87]",
+  "L1_covered": "151/274 = 0.55 [0.49, 0.61]",
+  "supported@5": "206/274 = 0.75 [0.70, 0.80]",
+  "supported@20": "226/274 = 0.82 [0.78, 0.87]",
+  "statute": 126,
+  "everyday": 120
+ },
+ "kept_set": {
+  "n": 253,
+  "L3_agree": "210/253 = 0.83 [0.78, 0.87]",
+  "L1_covered": "145/253 = 0.57 [0.51, 0.63]",
+  "supported@5": "194/253 = 0.77 [0.71, 0.81]",
+  "supported@20": "213/253 = 0.84 [0.79, 0.88]",
+  "statute": 125,
+  "everyday": 110
+ },
+ "dropped_set": {
+  "n": 21,
+  "L3_agree": "17/21 = 0.81 [0.60, 0.92]",
+  "L1_covered": "6/21 = 0.29 [0.14, 0.50]",
+  "supported@5": "12/21 = 0.57 [0.37, 0.76]",
+  "supported@20": "13/21 = 0.62 [0.41, 0.79]",
+  "statute": 1,
+  "everyday": 10
+ },
+ "prior_labels": {
+  "error_attribution": {
+   "items_with_agreed_prior": 73,
+   "prior_fair_now_kept": 45,
+   "prior_fair": 47,
+   "prior_unfair_now_dropped": 5,
+   "prior_unfair": 26
+  },
+  "heldout": {
+   "items_with_agreed_prior": 79,
+   "prior_fair_now_kept": 56,
+   "prior_fair": 57,
+   "prior_unfair_now_dropped": 4,
+   "prior_unfair": 22
+  },
+  "gold48": {
+   "items_with_agreed_prior": 44,
+   "prior_fair_now_kept": 19,
+   "prior_fair": 22,
+   "prior_unfair_now_dropped": 4,
+   "prior_unfair": 22
+  }
+ }
+}

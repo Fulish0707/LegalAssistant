@@ -1,0 +1,23 @@
+{
+ "documents": 11,
+ "classes": {
+  "SPLIT": 5,
+  "ABSENT": 4,
+  "IN_CHUNK": 2
+ },
+ "invalid_quotes": 1,
+ "rule": "SPLIT >= 5: chunking change becomes an experiment candidate",
+ "items": {
+  "D01": "SPLIT",
+  "D02": "SPLIT",
+  "D03": "SPLIT",
+  "D04": "ABSENT",
+  "D05": "ABSENT",
+  "D06": "IN_CHUNK",
+  "D07": "IN_CHUNK",
+  "D08": "SPLIT",
+  "D09": "ABSENT",
+  "D10": "ABSENT",
+  "D11": "SPLIT"
+ }
+}
