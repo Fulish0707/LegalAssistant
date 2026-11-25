@@ -1,0 +1,23 @@
+{
+ "g_raw": 20,
+ "questions": 274,
+ "candidates": 20,
+ "candidates_labeller_agree": 17,
+ "candidates_both_yes": 7,
+ "precision": 0.412,
+ "precision_ci": [
+  0.216,
+  0.64
+ ],
+ "g": 0.03,
+ "g_ci": [
+  0.016,
+  0.047
+ ],
+ "rule": "G < 0.05: little evidence in the top 20 either; queries, corpus, pool first",
+ "ci_spans_zones": false,
+ "candidates_reference_unfair_both": 3,
+ "decoys": 20,
+ "decoys_both_yes": 2,
+ "labeller_agreement_all": 0.925
+}
