@@ -32,6 +32,6 @@ with open(out, "a", encoding="utf-8") as fh:
             same5 += ids[:5] == frozen5
             total += 1
             fh.write(json.dumps({"set": s, "key": r["key"], "same_top5_as_frozen": ids[:5] == frozen5,
-                                 "hits": [{"chunk": h.chunk.model_dump(), "score": h.score} for h in hits]}, ensure_ascii=False) + "\n")
+                                 "hits": [{"chunk": h.chunk.model_dump(mode="json"), "score": h.score} for h in hits]}, ensure_ascii=False) + "\n")
             fh.flush()
 print(f"retrieved {total} questions; top-5 equal to frozen: {same5}/{total}")
