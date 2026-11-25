@@ -1,0 +1,1 @@
+support_judge.py sha256 79958a121dc71c247eff8099a98d442ab16005dd29675ea21cdc36da76882398 frozen 2026-11-25T18:03:28+09:00 after 1 prompt revision on the dev set (v1 acc 0.72, v2 acc 0.78); the held-out set is scored once against this file

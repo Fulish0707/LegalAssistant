@@ -1,0 +1,109 @@
+{
+ "truth": "dev",
+ "items": 46,
+ "truth_supported": 34,
+ "judge_accuracy": "33/46 = 0.72 [0.57, 0.83]",
+ "judge_precision": "22/23 = 0.96 [0.79, 0.99]",
+ "judge_recall": "22/34 = 0.65 [0.48, 0.79]",
+ "l1_accuracy": "37/46 = 0.80 [0.67, 0.89]",
+ "l1_precision": "25/25 = 1.00 [0.87, 1.00]",
+ "l1_recall": "25/34 = 0.74 [0.57, 0.85]",
+ "gates": {
+  "accuracy>=0.80": false,
+  "precision>=0.85": true,
+  "beats_l1": false
+ },
+ "errors": [
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:431d9b27735c281f",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:661d519a2b8a0aef",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "administrative-everyday:qa:1aff94ab6cf049db",
+   "truth": 1,
+   "judge": 0,
+   "l1": 1
+  },
+  {
+   "set": "everyday",
+   "key": "criminal-everyday:qa:95cf32bf2480ce3f",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:19f8766271d3d924",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:173df61b9393e971",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:15670592f127747c",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "administrative-pilot-200:qa:6065979bfa3f2d7a",
+   "truth": 1,
+   "judge": 0,
+   "l1": 1
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:d87229addb697220",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "administrative-pilot-200:qa:209e9d7611b86186",
+   "truth": 1,
+   "judge": 0,
+   "l1": 1
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:661d519a2b8a0aef",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "criminal-everyday:qa:d79bffbd37558289",
+   "truth": 1,
+   "judge": 0,
+   "l1": 1
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:f81f8ed7988f428c",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  }
+ ]
+}

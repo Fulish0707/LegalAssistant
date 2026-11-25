@@ -1,0 +1,88 @@
+{
+ "truth": "dev",
+ "items": 46,
+ "truth_supported": 34,
+ "judge_accuracy": "36/46 = 0.78 [0.64, 0.88]",
+ "judge_precision": "28/32 = 0.88 [0.72, 0.95]",
+ "judge_recall": "28/34 = 0.82 [0.66, 0.92]",
+ "l1_accuracy": "37/46 = 0.80 [0.67, 0.89]",
+ "l1_precision": "25/25 = 1.00 [0.87, 1.00]",
+ "l1_recall": "25/34 = 0.74 [0.57, 0.85]",
+ "gates": {
+  "accuracy>=0.80": false,
+  "precision>=0.85": true,
+  "beats_l1": false
+ },
+ "errors": [
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:431d9b27735c281f",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "criminal-everyday:qa:95cf32bf2480ce3f",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:19f8766271d3d924",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:173df61b9393e971",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "criminal-pilot-200:qa:95cf32bf2480ce3f",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:15670592f127747c",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "administrative-everyday:qa:dd63804fc507c8c9",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "everyday",
+   "key": "civil-everyday:qa:c342b29f7276d6fb",
+   "truth": 0,
+   "judge": 1,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:661d519a2b8a0aef",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  },
+  {
+   "set": "formal",
+   "key": "civil-pilot-200:qa:f81f8ed7988f428c",
+   "truth": 1,
+   "judge": 0,
+   "l1": 0
+  }
+ ]
+}
