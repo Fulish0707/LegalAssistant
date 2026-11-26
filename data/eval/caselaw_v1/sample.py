@@ -15,17 +15,25 @@ ROOT = Path(__file__).resolve().parents[3]
 SEED, PER, LO, HI, PACK = 20261202, 50, 3000, 20000, 10
 CORPORA = ("criminal-v1", "civil-v1", "administrative-v1", "ip-v1")
 ID_RE = re.compile(r"[가-힣]+-\d{2,4}[가-힣]{1,4}\d+")
+# Whole-corpus QA pools list every document; they are not evaluation use (PLAN amendment 1).
+POOLS = {f"{c}.jsonl" for c in CORPORA} | {"criminal-sample-v1.jsonl", "ip-sample-v1.jsonl"}
+
+
+def scan(base: Path, skip_pools: bool) -> set[str]:
+    seen: set[str] = set()
+    for f in base.rglob("*"):
+        if not f.is_file() or f.suffix not in (".jsonl", ".json", ".md", ".csv", ".txt"):
+            continue
+        if skip_pools and f.parent == base and f.name in POOLS:
+            continue
+        with open(f, encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                seen.update(ID_RE.findall(line))
+    return seen
 
 
 def used_ids() -> set[str]:
-    seen: set[str] = set()
-    for base in (ROOT / "data/eval", ROOT / "data/training"):
-        for f in base.rglob("*"):
-            if f.is_file() and f.suffix in (".jsonl", ".json", ".md", ".csv", ".txt"):
-                with open(f, encoding="utf-8", errors="ignore") as fh:
-                    for line in fh:
-                        seen.update(ID_RE.findall(line))
-    return seen
+    return scan(ROOT / "data/eval", skip_pools=True)
 
 
 ap = argparse.ArgumentParser()
@@ -37,7 +45,8 @@ PER = args.per
 out = Path(args.out)
 out.mkdir(parents=True, exist_ok=False)
 used = used_ids()
-print(f"ids seen in data/eval + data/training: {len(used)}")
+trained = scan(ROOT / "data/training", skip_pools=False)
+print(f"ids seen in evaluations: {len(used)}; in training data: {len(trained)}")
 picked = []
 for corpus in CORPORA:
     heap: list = []
@@ -56,7 +65,8 @@ for corpus in CORPORA:
     chosen = heapq.nsmallest(args.skip + PER, heap)[args.skip:]
     print(f"{corpus}: eligible {eligible}, chosen {len(chosen)}")
     for h, did, meta, t in chosen:
-        picked.append({"id": did, "corpus": corpus, "title": meta.get("title") or "", "authority": meta.get("authority") or "", "text": t})
+        picked.append({"id": did, "corpus": corpus, "title": meta.get("title") or "", "authority": meta.get("authority") or "",
+                       "in_training": did in trained, "text": t})
 with open(out / "docs.jsonl", "w", encoding="utf-8") as fh:
     for d in picked:
         fh.write(json.dumps(d, ensure_ascii=False) + "\n")

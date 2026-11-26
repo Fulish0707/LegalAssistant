@@ -53,7 +53,9 @@ for wid, did in wkey.items():
     if reason:
         fails[reason] += 1
         continue
-    items.append({"wid": wid, "doc_id": did, "corpus": docs[did]["corpus"], "question": quest, "core": core, "quote": q})
+    item = {"wid": wid, "doc_id": did, "corpus": docs[did]["corpus"], "in_training": docs[did].get("in_training", False),
+            "question": quest, "core": core, "quote": q}
+    items.append(item)
 with open(d / "items.jsonl", "w", encoding="utf-8") as fh:
     for it in items:
         fh.write(json.dumps(it, ensure_ascii=False) + "\n")
