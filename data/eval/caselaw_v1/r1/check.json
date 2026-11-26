@@ -1,0 +1,14 @@
+{
+ "documents": 200,
+ "passed": 152,
+ "dropped": {
+  "skip": 47,
+  "quote_not_verbatim": 1
+ },
+ "passed_by_corpus": {
+  "criminal-v1": 34,
+  "civil-v1": 36,
+  "administrative-v1": 47,
+  "ip-v1": 35
+ }
+}

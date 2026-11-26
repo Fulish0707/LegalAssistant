@@ -1,0 +1,24 @@
+{
+ "runs": [
+  "data/eval/caselaw_v1/r1"
+ ],
+ "documents": 200,
+ "passed_code_checks": 152,
+ "labelled": 152,
+ "keep_drop_agreement": 1.0,
+ "kept": 152,
+ "both_no": {
+  "holding": 0,
+  "supports": 0,
+  "answers": 0
+ },
+ "kept_by_corpus": {
+  "civil-v1": 36,
+  "administrative-v1": 47,
+  "criminal-v1": 34,
+  "ip-v1": 35
+ },
+ "rule": "caselaw set v1",
+ "dev": 61,
+ "heldout": 91
+}
