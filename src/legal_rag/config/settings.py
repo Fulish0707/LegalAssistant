@@ -117,6 +117,9 @@ class RagSettings(_Section):
     # Preserve the complete answer schema and verification in both expression styles.
     answer_style: Literal["full", "concise"] = "full"
     allow_clarification: bool = True
+    # Ask for the court's standard (StandardFirstAnswer.court_standard) before the analysis and
+    # show it first. Experiment flag: data/eval/caselaw_v1/PLAN_STANDARD_FIELD.md.
+    answer_court_standard: bool = False
     llm_rewrite: bool = False
     # Turn the analyzer's single needed document kind into a hard retrieval filter. Off: on
     # 210 eval questions it asked for statutes 201 times, and filtering cut gold Success@10

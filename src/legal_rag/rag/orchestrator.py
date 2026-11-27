@@ -84,7 +84,7 @@ class Orchestrator:
             ),
             generator=Generator(model, temperature=settings.llm.temperature, max_tokens=settings.llm.max_tokens,
                                 plain_text=settings.llm.backend == "transformers", mask_case_figures=settings.rag.mask_case_figures,
-                                answer_style=settings.rag.answer_style),
+                                answer_style=settings.rag.answer_style, court_standard=settings.rag.answer_court_standard),
             verifier=verifier,
             policy=policy,
             store=store,

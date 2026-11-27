@@ -1,4 +1,4 @@
-from .answer import Citation, CitationKind, Confidence, LegalAnswer, citation_kind, document_types_for
+from .answer import Citation, CitationKind, Confidence, LegalAnswer, StandardFirstAnswer, citation_kind, document_types_for
 from .chunks import Chunk, ChunkMetadata, ScoredChunk
 from .conversation import Conversation, Turn
 from .documents import (
@@ -26,7 +26,7 @@ from .verification import VerificationAction, VerificationIssue, VerificationRep
 __all__ = [
     "SECTION_LABELS_KO", "AdminInterpretation", "ChatResponse", "Chunk", "ChunkMetadata", "Citation",
     "CitationKind", "Confidence", "Conversation", "CourtDecision", "DecisionSection", "DocumentType",
-    "Evidence", "EvidenceBundle", "GenerationExample", "LegalAnswer", "LegalDocument", "LegalDocumentBase",
+    "Evidence", "EvidenceBundle", "GenerationExample", "LegalAnswer", "LegalDocument", "StandardFirstAnswer", "LegalDocumentBase",
     "QueryAnalysis", "RetrievalExample", "RetrievalFilters", "RewrittenQueries", "ScoredChunk", "SourceRef",
     "StageTiming", "StandaloneQuestion", "Statute", "StatuteArticle", "StatuteItem", "StatuteParagraph", "Trace", "Turn",
     "UserDocument",

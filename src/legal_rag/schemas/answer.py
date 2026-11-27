@@ -69,3 +69,31 @@ class LegalAnswer(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     uncertainty: str = ""
     confidence: Confidence
+
+
+class StandardFirstAnswer(BaseModel):
+    """``LegalAnswer`` plus the court's standard, written before the analysis (rag.answer_court_standard).
+
+    The standard is read out of the evidence before the model reasons about the user's facts,
+    then shown first. It becomes the head of ``summary``, so verification, the API and the
+    web app see an ordinary ``LegalAnswer``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    legal_issues: list[str] = Field(default_factory=list)
+    court_standard: str
+    analysis: str
+    summary: str
+    possible_actions: list[str] = Field(default_factory=list)
+    additional_information_needed: list[str] = Field(default_factory=list)
+    citations: list[Citation] = Field(default_factory=list)
+    uncertainty: str = ""
+    confidence: Confidence
+
+    def to_answer(self) -> LegalAnswer:
+        fields = self.model_dump(exclude={"court_standard"})
+        standard = self.court_standard.strip()
+        if standard and standard not in self.summary:
+            fields["summary"] = f"{standard}\n\n{self.summary}".strip()
+        return LegalAnswer.model_validate(fields)

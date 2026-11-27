@@ -15,7 +15,7 @@ from legal_rag.llm import ChatModel, Message, StructuredOutputError
 from legal_rag.llm.prompts import load_prompt
 from collections.abc import Sequence
 
-from legal_rag.schemas import EvidenceBundle, LegalAnswer, Turn, UserDocument, render_user_documents
+from legal_rag.schemas import EvidenceBundle, LegalAnswer, StandardFirstAnswer, Turn, UserDocument, render_user_documents
 
 from .conversation import render_turns
 
@@ -92,10 +92,12 @@ class GenerationError(RuntimeError):
 
 class Generator:
     def __init__(self, model: ChatModel, *, temperature: float = 0.2, max_tokens: int = 1024, plain_text: bool = False,
-                 mask_case_figures: bool = False, answer_style: str = "full") -> None:
+                 mask_case_figures: bool = False, answer_style: str = "full",
+                 court_standard: bool = False) -> None:
         if answer_style not in ("full", "concise"):
             raise ValueError(f"unknown answer style {answer_style!r}")
         self.answer_style = answer_style
+        self.court_standard = court_standard
         self.mask_case_figures = mask_case_figures
         self.model = model
         self.temperature = temperature
@@ -150,6 +152,9 @@ class Generator:
         system = load_prompt("answer_system")
         if self.answer_style == "concise":
             system += "\n\n" + load_prompt("answer_concise")
+        if self.court_standard:
+            system += "\n\n" + load_prompt("answer_court_standard")
+        schema = StandardFirstAnswer if self.court_standard else LegalAnswer
         messages = [
             Message(role="system", content=system),
             Message(role="user", content="다음은 검색된 법률 근거입니다.\n\n" + evidence),
@@ -176,12 +181,14 @@ class Generator:
                 on_draft(None)  # a new model call: what the last one wrote is thrown away
                 stream = AnalysisDraft(on_draft).feed
             try:
-                response = self.model.generate(messages, response_schema=LegalAnswer, temperature=self.temperature,
+                response = self.model.generate(messages, response_schema=schema, temperature=self.temperature,
                                                max_tokens=self.max_tokens, on_text=stream)
             except StructuredOutputError as exc:
                 last_error = exc
                 messages = messages + [Message(role="user", content=_repair_request(exc))]
                 continue
+            if isinstance(response.parsed, StandardFirstAnswer):
+                return response.parsed.to_answer()
             if isinstance(response.parsed, LegalAnswer):
                 return response.parsed
             last_error = StructuredOutputError("model returned no parsed answer", response.text)
