@@ -1,0 +1,347 @@
+{
+ "A001": {
+  "key": "caselaw-v1-dev:W120",
+  "kind": "answer",
+  "donor": null
+ },
+ "A002": {
+  "key": "caselaw-v1-dev:W104",
+  "kind": "answer",
+  "donor": null
+ },
+ "A003": {
+  "key": "caselaw-v1-dev:W117",
+  "kind": "answer",
+  "donor": null
+ },
+ "A004": {
+  "key": "caselaw-v1-dev:W174",
+  "kind": "answer",
+  "donor": null
+ },
+ "A005": {
+  "key": "caselaw-v1-dev:W022",
+  "kind": "answer",
+  "donor": null
+ },
+ "A006": {
+  "key": "caselaw-v1-dev:W177",
+  "kind": "answer",
+  "donor": null
+ },
+ "A007": {
+  "key": "caselaw-v1-dev:W136",
+  "kind": "answer",
+  "donor": null
+ },
+ "A008": {
+  "key": "caselaw-v1-dev:W032",
+  "kind": "answer",
+  "donor": null
+ },
+ "A009": {
+  "key": "caselaw-v1-dev:W137",
+  "kind": "answer",
+  "donor": null
+ },
+ "A010": {
+  "key": "caselaw-v1-dev:W067",
+  "kind": "answer",
+  "donor": null
+ },
+ "A011": {
+  "key": "caselaw-v1-dev:W123",
+  "kind": "answer",
+  "donor": null
+ },
+ "A012": {
+  "key": "caselaw-v1-dev:W075",
+  "kind": "answer",
+  "donor": null
+ },
+ "A013": {
+  "key": "caselaw-v1-dev:W191",
+  "kind": "answer",
+  "donor": null
+ },
+ "A014": {
+  "key": "caselaw-v1-dev:W177",
+  "kind": "swapped",
+  "donor": "caselaw-v1-dev:W094"
+ },
+ "A015": {
+  "key": "caselaw-v1-dev:W184",
+  "kind": "answer",
+  "donor": null
+ },
+ "A016": {
+  "key": "caselaw-v1-dev:W110",
+  "kind": "answer",
+  "donor": null
+ },
+ "A017": {
+  "key": "caselaw-v1-dev:W077",
+  "kind": "answer",
+  "donor": null
+ },
+ "A018": {
+  "key": "caselaw-v1-dev:W121",
+  "kind": "answer",
+  "donor": null
+ },
+ "A019": {
+  "key": "caselaw-v1-dev:W121",
+  "kind": "restated",
+  "donor": null
+ },
+ "A020": {
+  "key": "caselaw-v1-dev:W173",
+  "kind": "answer",
+  "donor": null
+ },
+ "A021": {
+  "key": "caselaw-v1-dev:W055",
+  "kind": "answer",
+  "donor": null
+ },
+ "A022": {
+  "key": "caselaw-v1-dev:W091",
+  "kind": "restated",
+  "donor": null
+ },
+ "A023": {
+  "key": "caselaw-v1-dev:W008",
+  "kind": "answer",
+  "donor": null
+ },
+ "A024": {
+  "key": "caselaw-v1-dev:W165",
+  "kind": "answer",
+  "donor": null
+ },
+ "A025": {
+  "key": "caselaw-v1-dev:W094",
+  "kind": "answer",
+  "donor": null
+ },
+ "A026": {
+  "key": "caselaw-v1-dev:W163",
+  "kind": "swapped",
+  "donor": "caselaw-v1-dev:W035"
+ },
+ "A027": {
+  "key": "caselaw-v1-dev:W054",
+  "kind": "answer",
+  "donor": null
+ },
+ "A028": {
+  "key": "caselaw-v1-dev:W035",
+  "kind": "answer",
+  "donor": null
+ },
+ "A029": {
+  "key": "caselaw-v1-dev:W005",
+  "kind": "answer",
+  "donor": null
+ },
+ "A030": {
+  "key": "caselaw-v1-dev:W163",
+  "kind": "answer",
+  "donor": null
+ },
+ "A031": {
+  "key": "caselaw-v1-dev:W020",
+  "kind": "answer",
+  "donor": null
+ },
+ "A032": {
+  "key": "caselaw-v1-dev:W095",
+  "kind": "answer",
+  "donor": null
+ },
+ "A033": {
+  "key": "caselaw-v1-dev:W113",
+  "kind": "answer",
+  "donor": null
+ },
+ "A034": {
+  "key": "caselaw-v1-dev:W148",
+  "kind": "answer",
+  "donor": null
+ },
+ "A035": {
+  "key": "caselaw-v1-dev:W145",
+  "kind": "answer",
+  "donor": null
+ },
+ "A036": {
+  "key": "caselaw-v1-dev:W132",
+  "kind": "answer",
+  "donor": null
+ },
+ "A037": {
+  "key": "caselaw-v1-dev:W003",
+  "kind": "answer",
+  "donor": null
+ },
+ "A038": {
+  "key": "caselaw-v1-dev:W138",
+  "kind": "answer",
+  "donor": null
+ },
+ "A039": {
+  "key": "caselaw-v1-dev:W125",
+  "kind": "answer",
+  "donor": null
+ },
+ "A040": {
+  "key": "caselaw-v1-dev:W003",
+  "kind": "restated",
+  "donor": null
+ },
+ "A041": {
+  "key": "caselaw-v1-dev:W098",
+  "kind": "answer",
+  "donor": null
+ },
+ "A042": {
+  "key": "caselaw-v1-dev:W009",
+  "kind": "answer",
+  "donor": null
+ },
+ "A043": {
+  "key": "caselaw-v1-dev:W082",
+  "kind": "answer",
+  "donor": null
+ },
+ "A044": {
+  "key": "caselaw-v1-dev:W106",
+  "kind": "answer",
+  "donor": null
+ },
+ "A045": {
+  "key": "caselaw-v1-dev:W130",
+  "kind": "answer",
+  "donor": null
+ },
+ "A046": {
+  "key": "caselaw-v1-dev:W160",
+  "kind": "answer",
+  "donor": null
+ },
+ "A047": {
+  "key": "caselaw-v1-dev:W116",
+  "kind": "answer",
+  "donor": null
+ },
+ "A048": {
+  "key": "caselaw-v1-dev:W005",
+  "kind": "swapped",
+  "donor": "caselaw-v1-dev:W123"
+ },
+ "A049": {
+  "key": "caselaw-v1-dev:W068",
+  "kind": "answer",
+  "donor": null
+ },
+ "A050": {
+  "key": "caselaw-v1-dev:W143",
+  "kind": "answer",
+  "donor": null
+ },
+ "A051": {
+  "key": "caselaw-v1-dev:W058",
+  "kind": "answer",
+  "donor": null
+ },
+ "A052": {
+  "key": "caselaw-v1-dev:W036",
+  "kind": "answer",
+  "donor": null
+ },
+ "A053": {
+  "key": "caselaw-v1-dev:W006",
+  "kind": "answer",
+  "donor": null
+ },
+ "A054": {
+  "key": "caselaw-v1-dev:W015",
+  "kind": "answer",
+  "donor": null
+ },
+ "A055": {
+  "key": "caselaw-v1-dev:W189",
+  "kind": "answer",
+  "donor": null
+ },
+ "A056": {
+  "key": "caselaw-v1-dev:W044",
+  "kind": "answer",
+  "donor": null
+ },
+ "A057": {
+  "key": "caselaw-v1-dev:W149",
+  "kind": "answer",
+  "donor": null
+ },
+ "A058": {
+  "key": "caselaw-v1-dev:W074",
+  "kind": "answer",
+  "donor": null
+ },
+ "A059": {
+  "key": "caselaw-v1-dev:W091",
+  "kind": "answer",
+  "donor": null
+ },
+ "A060": {
+  "key": "caselaw-v1-dev:W179",
+  "kind": "answer",
+  "donor": null
+ },
+ "A061": {
+  "key": "caselaw-v1-dev:W138",
+  "kind": "restated",
+  "donor": null
+ },
+ "A062": {
+  "key": "caselaw-v1-dev:W093",
+  "kind": "answer",
+  "donor": null
+ },
+ "A063": {
+  "key": "caselaw-v1-dev:W089",
+  "kind": "answer",
+  "donor": null
+ },
+ "A064": {
+  "key": "caselaw-v1-dev:W007",
+  "kind": "answer",
+  "donor": null
+ },
+ "A065": {
+  "key": "caselaw-v1-dev:W061",
+  "kind": "answer",
+  "donor": null
+ },
+ "A066": {
+  "key": "caselaw-v1-dev:W108",
+  "kind": "answer",
+  "donor": null
+ },
+ "A067": {
+  "key": "caselaw-v1-dev:W026",
+  "kind": "answer",
+  "donor": null
+ },
+ "A068": {
+  "key": "caselaw-v1-dev:W123",
+  "kind": "swapped",
+  "donor": "caselaw-v1-dev:W177"
+ },
+ "A069": {
+  "key": "caselaw-v1-dev:W040",
+  "kind": "answer",
+  "donor": null
+ }
+}

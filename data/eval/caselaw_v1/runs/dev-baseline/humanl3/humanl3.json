@@ -1,0 +1,580 @@
+{
+ "decoy_accuracy": 1.0,
+ "decoy_pairs": 16,
+ "trust": "labels trusted",
+ "human_L3_strict": "20/61 = 0.33 [0.22, 0.45]",
+ "human_L3_lenient": "22/61 = 0.36 [0.25, 0.49]",
+ "auto_L3": "47/61 = 0.77 [0.65, 0.86]",
+ "auto_pass_but_not_strict": "27/47",
+ "auto_demoted": true,
+ "auto_fail_but_strict": 0,
+ "labeller_agreement_4way": "57/61",
+ "labeller_agreement_agree": "59/61",
+ "verdicts": {
+  "agree": 42,
+  "partial": 34,
+  "disagree": 26,
+  "hedge": 20
+ },
+ "by_support": {
+  "sup_cut=True": "16/34 = 0.47 [0.31, 0.63]",
+  "sup_cut=False": "4/27 = 0.15 [0.06, 0.32]"
+ },
+ "by_corpus": {
+  "administrative-v1": "6/20 = 0.30 [0.15, 0.52]",
+  "civil-v1": "5/16 = 0.31 [0.14, 0.56]",
+  "criminal-v1": "4/15 = 0.27 [0.11, 0.52]",
+  "ip-v1": "5/10 = 0.50 [0.24, 0.76]"
+ },
+ "rows": {
+  "caselaw-v1-dev:W120": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W104": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W117": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W174": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W022": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W177": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W136": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W032": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W137": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W067": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W123": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W075": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W191": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W184": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W110": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W077": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W121": {
+   "a": "partial",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W173": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W055": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W008": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W165": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W094": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W054": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W035": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W005": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W163": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W020": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W095": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W113": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W148": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W145": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W132": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W003": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W138": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W125": {
+   "a": "partial",
+   "b": "agree",
+   "strict": false,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W098": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W009": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W082": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W106": {
+   "a": "disagree",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W130": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W160": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W116": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W068": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W143": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W058": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W036": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W006": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W015": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W189": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W044": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W149": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W074": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W091": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W179": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W093": {
+   "a": "agree",
+   "b": "partial",
+   "strict": false,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W089": {
+   "a": "disagree",
+   "b": "disagree",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": false,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W007": {
+   "a": "partial",
+   "b": "partial",
+   "strict": false,
+   "lenient": false,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W061": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W108": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": false,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W026": {
+   "a": "hedge",
+   "b": "hedge",
+   "strict": false,
+   "lenient": false,
+   "auto": false,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W040": {
+   "a": "agree",
+   "b": "agree",
+   "strict": true,
+   "lenient": true,
+   "auto": true,
+   "sup_cut": true,
+   "corpus": "criminal-v1"
+  }
+ }
+}
