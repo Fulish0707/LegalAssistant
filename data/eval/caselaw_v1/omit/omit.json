@@ -1,0 +1,11 @@
+{
+ "candidates": 7,
+ "candidates_omit": 0,
+ "sample": 15,
+ "sample_omit": 0,
+ "dropped": [],
+ "v1_1": 152,
+ "dev_v1_1": 61,
+ "heldout_v1_1": 91,
+ "note": ""
+}
