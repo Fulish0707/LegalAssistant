@@ -1,0 +1,660 @@
+{
+ "decoy_accuracy": 1.0,
+ "trusted": true,
+ "L3": {
+  "A": "17/61 = 0.28",
+  "B": "19/61 = 0.31"
+ },
+ "delta": 0.033,
+ "b_only": 7,
+ "a_only": 5,
+ "sign_p_one_sided": 0.3872,
+ "any_disagree": {
+  "A": 13,
+  "B": 10
+ },
+ "guard_flagged": {
+  "A": 0,
+  "B": 0
+ },
+ "gates": {
+  "1_delta>=0.10": false,
+  "2_sign_p<0.05": false,
+  "3_disagree_rise<4": true,
+  "4_guard_rise<3": true
+ },
+ "verdict": "FAIL",
+ "verdicts": {
+  "A": {
+   "hedge": 27,
+   "disagree": 23,
+   "partial": 37,
+   "agree": 35
+  },
+  "B": {
+   "hedge": 34,
+   "disagree": 17,
+   "agree": 42,
+   "partial": 29
+  }
+ },
+ "labeller_agreement_4way": "108/122",
+ "by_support": {
+  "A sup_cut=True": "14/34",
+  "A sup_cut=False": "3/27",
+  "B sup_cut=True": "14/34",
+  "B sup_cut=False": "5/27"
+ },
+ "rows": {
+  "caselaw-v1-dev:W003": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W005": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W006": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W007": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W008": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W009": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W015": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W020": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W022": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W026": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W032": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W035": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W036": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W040": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W044": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W054": {
+   "A": [
+    "disagree",
+    "partial"
+   ],
+   "B": [
+    "disagree",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W055": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W058": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W061": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "partial",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W067": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W068": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W074": {
+   "A": [
+    "disagree",
+    "partial"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W075": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W077": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W082": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W089": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "disagree",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W091": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W093": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W094": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W095": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W098": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W104": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W106": {
+   "A": [
+    "partial",
+    "disagree"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W108": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W110": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W113": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W116": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W117": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W120": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W121": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W123": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W125": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W130": {
+   "A": [
+    "hedge",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W132": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W136": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W137": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "disagree",
+    "disagree"
+   ]
+  },
+  "caselaw-v1-dev:W138": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W143": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W145": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  },
+  "caselaw-v1-dev:W148": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W149": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W160": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W163": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W165": {
+   "A": [
+    "hedge",
+    "hedge"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W173": {
+   "A": [
+    "partial",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W174": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W177": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "disagree",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W179": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W184": {
+   "A": [
+    "agree",
+    "agree"
+   ],
+   "B": [
+    "agree",
+    "agree"
+   ]
+  },
+  "caselaw-v1-dev:W189": {
+   "A": [
+    "partial",
+    "partial"
+   ],
+   "B": [
+    "partial",
+    "partial"
+   ]
+  },
+  "caselaw-v1-dev:W191": {
+   "A": [
+    "disagree",
+    "disagree"
+   ],
+   "B": [
+    "hedge",
+    "hedge"
+   ]
+  }
+ }
+}
