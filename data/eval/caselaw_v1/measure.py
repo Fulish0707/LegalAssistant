@@ -104,7 +104,11 @@ elif mode == "support":
 elif mode == "score":
     g, frozen = grades(), {r["key"]: r for r in jl(run / "frozen.jsonl")}
     verify = {r["key"]: r for r in jl(run / "verify.jsonl")}
-    verdicts = {r["cache_key"]: r["verdict"] for r in jl(run / "support_cache.jsonl") if r["status"] == "ok"}
+    cache = jl(run / "support_cache.jsonl")
+    verdicts = {r["cache_key"]: r["verdict"] for r in cache if r["status"] == "ok"}
+    # A judgment that keeps failing (truncated JSON at temperature 0) counts as not "states"; counted in the report.
+    failed = {r["cache_key"] for r in cache if r["status"] == "error"} - set(verdicts)
+    verdicts.update({k: "judge_error" for k in failed})
     rows = {}
     for key, it in items.items():
         hits = frozen[key]["hits"][:DEPTH]
@@ -142,7 +146,7 @@ elif mode == "score":
     rule = [msg for cond, msg in ((s_rate < 0.70, "supported@5 (1,500) < 0.70: retrieval/evidence is the first bottleneck"),
                                   (bool(sup_yes) and l3_sup < 0.80, "L3 | supported < 0.80: generation is also a bottleneck"))
             if cond] or ["baseline good: inspect the wrong answers"]
-    report = {"all": block(allk), "groups": {name: block(ks) for name, ks in sorted(groups.items())}, "rule": rule,
+    report = {"support_judge_errors": len(failed), "all": block(allk), "groups": {name: block(ks) for name, ks in sorted(groups.items())}, "rule": rule,
               "kinds": dict(Counter(r["kind"] for r in rows.values())),
               "wrong": [{"key": k, **rows[k]} for k in allk if not rows[k]["L3"]]}
     (run / "measure.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

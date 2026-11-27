@@ -1,0 +1,61 @@
+{"id": "W089", "dataset": "caselaw-v1-dev", "query": "하청 공사를 하다가 중간에 계약이 깨졌는데, 제가 실제로 들인 돈을 다 받을 수 있나요? 아니면 공사한 만큼 비율로만 받는 건가요?", "relevant_document_ids": ["서울남부지방법원-2017가단239988"]}
+{"id": "W094", "dataset": "caselaw-v1-dev", "query": "수술 후에 병원이 감염을 제때 못 잡아서 무릎이 영영 예전처럼 안 움직이게 됐어요. 그런데 그 뒤에 받은 치료비까지 병원이 다 내라고 하는데, 제가 이 돈을 내야 하나요?", "relevant_document_ids": ["서울남부지방법원-2018가단230063"]}
+{"id": "W113", "dataset": "caselaw-v1-dev", "query": "예전에 탄광에서 오래 일했는데 귀가 잘 안 들려서 산재 신청을 하려고 해요. 일 때문에 생긴 병이라는 걸 제가 입증해야 하나요, 아니면 공단이 아니라는 걸 밝혀야 하나요?", "relevant_document_ids": ["administrative::judgment::341018"]}
+{"id": "W005", "dataset": "caselaw-v1-dev", "query": "인터넷 쇼핑몰에서 건강기능식품을 팔면서 효능을 소개했더니 약처럼 보이게 광고했다고 문제 삼더라고요. 그런 광고인지 아닌지는 누구 눈높이에서 판단하나요?", "relevant_document_ids": ["criminal::judgment::148094"]}
+{"id": "W068", "dataset": "caselaw-v1-dev", "query": "거래하던 개인사업자가 법인을 새로 세우더니 이제 계약은 법인이 넘겨받았으니 남은 대금은 자기한테 달라고 하지 말래요. 저는 따로 동의한 적 없이 그냥 반대를 안 했을 뿐인데, 그걸로 계약이 넘어간 데 동의한 걸로 되나요?", "relevant_document_ids": ["수원지방법원-2022가단525210"]}
+{"id": "W130", "dataset": "caselaw-v1-dev", "query": "제 명예퇴직 결정이 취소됐는데, 관청은 규정상 무조건 취소해야 해서 사정을 봐줄 수 없었다고 해요. 관청에 재량이 있는지 없는지는 어떻게 가리나요?", "relevant_document_ids": ["administrative::judgment::209277"]}
+{"id": "W075", "dataset": "caselaw-v1-dev", "query": "공사장에서 일하다 다쳤는데 서류상으로는 제가 일을 하청받은 걸로 돼 있어요. 이러면 산재 보상을 받는 근로자로 인정받을 수 없나요?", "relevant_document_ids": ["창원지방법원-2016구단10474"]}
+{"id": "W058", "dataset": "caselaw-v1-dev", "query": "회사 부탁으로 이름만 빌려줘서 대출계약서에 서명했고 돈은 회사가 다 썼어요. 돈을 빌리는 계약이 성립하려면 원래 어떤 약속이 있어야 하는 건가요?", "relevant_document_ids": ["부산지방법원-2014나48931"]}
+{"id": "W095", "dataset": "caselaw-v1-dev", "query": "공기업한테서 산 땅에 큰 바위가 잔뜩 묻혀 있어서 공사비가 크게 늘었어요. 판 쪽은 자기들은 몰랐고 잘못이 없다고 하는데, 그 잘못이 없다는 건 누가 증명해야 하나요?", "relevant_document_ids": ["광주지방법원-2017가합56488"]}
+{"id": "W026", "dataset": "caselaw-v1-dev", "query": "카지노 환전 일이라는 말을 듣고 아들 계좌를 빌려줬는데 알고 보니 보이스피싱 돈이 들어왔대요. 저는 다른 일인 줄 알았는데 그래도 도와준 죄로 처벌받나요?", "relevant_document_ids": ["criminal::judgment::305091"]}
+{"id": "W055", "dataset": "caselaw-v1-dev", "query": "공인중개사 말만 믿고 임대아파트 권리를 샀다가 돈을 날렸어요. 중개사한테 손해를 전부 물어내라고 할 수 있나요, 아니면 제가 직접 안 알아본 것도 따져서 깎이나요?", "relevant_document_ids": ["수원지방법원-2016가단523015"]}
+{"id": "W120", "dataset": "caselaw-v1-dev", "query": "군 복무 중 생긴 병으로 군에서 공무상 요양 승인까지 받았는데 보훈청은 보훈보상대상자가 아니라고 하네요. 군에서 인정했으면 보훈청도 그대로 따라야 하는 것 아닌가요?", "relevant_document_ids": ["administrative::judgment::342191"]}
+{"id": "W116", "dataset": "caselaw-v1-dev", "query": "공무원 퇴직하고 연금을 받는데 건보공단이 연금 받은 돈 전부를 기준으로 보험료를 매겼어요. 세금 낼 때처럼 연금소득공제를 빼고 계산해야 맞는 거 아닌가요?", "relevant_document_ids": ["administrative::judgment::341313"]}
+{"id": "W067", "dataset": "caselaw-v1-dev", "query": "소송을 내면서 청구를 여러 개 걸고 '이게 안 되면 다음 걸로 판단해 달라'고 제가 순서를 정해 놨어요. 법원은 꼭 제가 정한 방식대로 판단해야 하나요?", "relevant_document_ids": ["서울서부지방법원-2022나47602"]}
+{"id": "W108", "dataset": "caselaw-v1-dev", "query": "체류기간이 끝나 불법체류 상태가 됐는데 출입국 당국이 저를 강제로 내보내려고 해요. 내보낼지 말지는 당국이 넓게 판단해서 정할 수 있는 건가요?", "relevant_document_ids": ["administrative::judgment::344855"]}
+{"id": "W149", "dataset": "caselaw-v1-dev", "query": "다단계 판매회사를 운영하다가 후원수당 한도를 넘겨 과징금을 맞았는데 저희는 이익도 거의 못 봤어요. 과징금 액수는 법으로 딱 정해져 있는 건가요, 아니면 당국이 여러 사정을 따져서 정하는 건가요?", "relevant_document_ids": ["administrative::judgment::152147"]}
+{"id": "W104", "dataset": "caselaw-v1-dev", "query": "한국에서 오래 일한 외국인인데 음주운전으로 벌금을 낸 뒤 나가라는 명령을 받았어요. 제 개인 사정보다 나라 쪽 이익이 더 무겁게 따져지는 건가요?", "relevant_document_ids": ["administrative::judgment::339670"]}
+{"id": "W123", "dataset": "caselaw-v1-dev", "query": "아파트 사업을 하면서 도로 부지를 시에 기부했는데 분양가에는 그 땅값을 반영하지 않았어요. 개발부담금 계산할 때 그 땅값을 비용으로 빼 달라고 하려면 뭘 입증해야 하나요?", "relevant_document_ids": ["administrative::judgment::344831"]}
+{"id": "W091", "dataset": "caselaw-v1-dev", "query": "업체에 공사를 맡겼는데 끝나고 보니 바닥 곳곳에 물이 고여요. 이게 시공을 잘못한 건지 아닌지는 뭘 보고 따지나요?", "relevant_document_ids": ["광주고등법원-2017나15231"]}
+{"id": "W136", "dataset": "caselaw-v1-dev", "query": "30년 전에 지은 축사로 신고하려 했더니 지금 조례 때문에 안 된대요. 지을 땐 아무 문제 없었는데 요즘 규정으로 판단하는 게 맞나요?", "relevant_document_ids": ["administrative::judgment::342488"]}
+{"id": "W036", "dataset": "caselaw-v1-dev", "query": "지인 부탁으로 그 사람 아파트를 제 이름으로 등기해 뒀는데, 제가 돈이 급해서 팔아버렸어요. 이러면 제가 횡령죄로 처벌받나요?", "relevant_document_ids": ["criminal::judgment::214559"]}
+{"id": "W132", "dataset": "caselaw-v1-dev", "query": "싱가포르에 세운 회사인데 한국에서 일부 사업을 진행했어요. 한국에서 일을 했다는 것만으로 한국 회사로 취급돼서 세금을 내야 하나요?", "relevant_document_ids": ["administrative::judgment::182705"]}
+{"id": "W121", "dataset": "caselaw-v1-dev", "query": "정부 부처 직원한테 물어보고 된다는 답을 들어서 땅을 샀는데, 나중에 시청에서는 안 된다고 하네요. 그 직원 답변만으로 관청이 공식 입장을 밝힌 걸로 볼 수 있나요?", "relevant_document_ids": ["administrative::judgment::348497"]}
+{"id": "W145", "dataset": "caselaw-v1-dev", "query": "회사에서 잘려서 노동위원회에 부당해고라고 신청했는데, 회사가 갑자기 해고를 없던 일로 하고 다시 출근하라고 하네요. 그래도 노동위원회 절차를 계속 진행할 수 있나요?", "relevant_document_ids": ["administrative::judgment::341118"]}
+{"id": "W148", "dataset": "caselaw-v1-dev", "query": "저는 운송회사와 위수탁 계약을 맺고 배송 일을 하는데, 회사는 고용계약이 아니니까 노조로 교섭을 요구할 자격이 없다고 합니다. 계약서가 고용 형식이 아니면 노조법상 근로자가 될 수 없는 건가요?", "relevant_document_ids": ["administrative::judgment::346452"]}
+{"id": "W125", "dataset": "caselaw-v1-dev", "query": "직장 상사가 제 몸매가 좋다느니 우리가 연인처럼 보인다느니 하는 말을 자주 하는데 본인은 칭찬이라고 해요. 어떤 말이 성희롱이 되는지 판단 기준이 있나요?", "relevant_document_ids": ["administrative::judgment::347224"]}
+{"id": "W061", "dataset": "caselaw-v1-dev", "query": "가게 바로 앞에서 큰 건물 공사를 하는데 시끄럽고 먼지가 엄청 나요. 공사 때문에 소음이랑 먼지가 생기기만 하면 바로 시공사한테 손해배상을 받을 수 있는 건가요?", "relevant_document_ids": ["서울서부지방법원-2015가단39794"]}
+{"id": "W110", "dataset": "caselaw-v1-dev", "query": "저희 회사가 계열사가 진 빚을 대신 갚아준 적이 있는데, 세금 문제에서는 이것도 계열사에 돈을 빌려준 것과 같게 보나요?", "relevant_document_ids": ["administrative::judgment::135912"]}
+{"id": "W165", "dataset": "caselaw-v1-dev", "query": "제 상표가 남의 상표와 뒷부분은 똑같고 앞부분만 다른데, 사람들이 긴 상표 이름을 들을 때 보통 어느 쪽을 더 강하게 느끼나요?", "relevant_document_ids": ["특허법원-2018허4515"]}
+{"id": "W007", "dataset": "caselaw-v1-dev", "query": "제가 회사 두 곳을 운영하면서 서로 가짜 세금계산서를 주고받았어요. 가중처벌 기준 금액을 계산할 때 주고받은 금액을 양쪽 다 더하나요, 아니면 한 번만 세나요?", "relevant_document_ids": ["criminal::judgment::310874"]}
+{"id": "W174", "dataset": "caselaw-v1-dev", "query": "특허를 신청하면서 청구항을 네 개 넣었는데 그중 하나만 문제가 있다고 하네요. 나머지는 괜찮으니까 그것들만이라도 특허를 받을 수 있는 건가요?", "relevant_document_ids": ["특허법원-2014허7639"]}
+{"id": "W082", "dataset": "caselaw-v1-dev", "query": "개인사업자로 일하다가 교통사고를 당해 일을 못 했는데, 못 번 돈을 배상받을 때 제 수입은 뭘 기준으로 계산하나요? 세무서에 소득 신고한 금액이 기준이 되나요?", "relevant_document_ids": ["울산지방법원-2018가단70167"]}
+{"id": "W184", "dataset": "caselaw-v1-dev", "query": "다른 회사가 제 특허 방법으로 물건을 만들고 있는 것 같아서 특허심판을 걸려고 해요. 그 회사가 실제로 그 방법을 썼다는 건 제가 입증해야 하나요?", "relevant_document_ids": ["특허법원-2021허2960"]}
+{"id": "W177", "dataset": "caselaw-v1-dev", "query": "조명 커버 디자인을 등록해 뒀는데, 다른 회사 제품이 예전부터 흔히 알려진 모양 부분만 제 것과 같고 나머지 특징은 달라요. 이것도 제 디자인권 범위에 들어간다고 할 수 있나요?", "relevant_document_ids": ["특허법원-2015허1850"]}
+{"id": "W008", "dataset": "caselaw-v1-dev", "query": "가족이 조현병 증상이 있는 상태에서 사고를 쳐서 재판 중인데 정신감정 결과가 나왔어요. 판사는 감정 결과대로만 판단해야 하나요?", "relevant_document_ids": ["criminal::judgment::306064"]}
+{"id": "W003", "dataset": "caselaw-v1-dev", "query": "가족이 성범죄로 재판을 받는데 검사가 전자발찌를 채워 달라고 했대요. 다시 그런 일을 저지를 가능성이 조금이라도 있으면 전자발찌를 차게 되는 건가요?", "relevant_document_ids": ["criminal::judgment::326727"]}
+{"id": "W138", "dataset": "caselaw-v1-dev", "query": "복지법인을 운영하는데 후원금 쓴 걸 문제 삼아 그 돈을 전부 다시 채워 넣으라는 명령을 받았어요. 너무 과한 처분 같은데, 이런 건 어떻게 따지나요?", "relevant_document_ids": ["administrative::judgment::339620"]}
+{"id": "W173", "dataset": "caselaw-v1-dev", "query": "제가 등록한 디자인이랑 다른 업체 제품이 일부 모양만 닮았고 나머지는 좀 다른데요, 이런 경우 두 디자인이 비슷한지는 어떤 식으로 따지나요?", "relevant_document_ids": ["특허법원-2018허1486"]}
+{"id": "W040", "dataset": "caselaw-v1-dev", "query": "동생이 지적장애 진단을 받았는데 싸우다가 칼로 사람을 다치게 했어요. 병원 진단서랑 의사 소견이 있으면 법원이 그대로 심신미약으로 인정해 주나요?", "relevant_document_ids": ["criminal::judgment::304440"]}
+{"id": "W191", "dataset": "caselaw-v1-dev", "query": "제가 낸 상표가 처음엔 거절됐다가 불복해서 다시 심사받는 중인데, 그 이름이 흔한 말이라 구별이 안 되는지는 언제를 기준으로 따지나요?", "relevant_document_ids": ["특허법원-2021허1394"]}
+{"id": "W074", "dataset": "caselaw-v1-dev", "query": "렌터카 회사가 제 나이를 제대로 안 보고 보험 나이 조건에 안 맞는 차를 내줘서 사고 때 보험 처리가 안 됐어요. 차를 빌려주는 쪽이 원래 나이나 면허, 보험 조건을 확인해야 하는 거 아닌가요?", "relevant_document_ids": ["대구지방법원-2014가단106509"]}
+{"id": "W189", "dataset": "caselaw-v1-dev", "query": "반찬통 디자인을 등록해 뒀는데 비슷해 보이는 반찬통이 나왔어요. 반찬통처럼 흔하고 모양이 단순한 물건은 디자인이 비슷한지 따질 때 기준이 달라지나요?", "relevant_document_ids": ["특허법원-2014허6650"]}
+{"id": "W015", "dataset": "caselaw-v1-dev", "query": "사기 피해를 당해서 형사재판에서 배상명령을 받았는데 피고인이 형이 무겁다고 항소했어요. 제가 받은 배상명령은 이미 확정된 건가요, 아니면 같이 윗법원으로 넘어가나요?", "relevant_document_ids": ["criminal::judgment::337856"]}
+{"id": "W160", "dataset": "caselaw-v1-dev", "query": "특허를 신청하면서 청구항을 여러 개 넣었는데, 심사에서 그중 하나만 문제가 있다고 하네요. 나머지 청구항은 괜찮으니 그것만이라도 등록받을 수는 없나요?", "relevant_document_ids": ["특허법원-2019허3069"]}
+{"id": "W020", "dataset": "caselaw-v1-dev", "query": "성범죄로 재판을 받고 있는데 이번이 처음이고 피해자와 합의도 했어요. 제 이름과 얼굴 같은 정보가 공개되지 않을 수도 있나요? 법원은 무엇을 보고 그걸 정하나요?", "relevant_document_ids": ["criminal::judgment::310430"]}
+{"id": "W022", "dataset": "caselaw-v1-dev", "query": "돈을 안 갚는 사람한테 너무 화가 나서 홧김에 죽이고 싶다는 문자를 한 번 보냈는데, 이것도 협박죄가 되나요?", "relevant_document_ids": ["criminal::judgment::331501"]}
+{"id": "W054", "dataset": "caselaw-v1-dev", "query": "거래처가 납품을 늦게 하고 약속도 어겨서 손해를 봤으니 밀린 물건값에서 빼겠다고 했어요. 손해를 봤다는 건 제가 입증해야 하나요?", "relevant_document_ids": ["서울남부지방법원-2017나58067"]}
+{"id": "W009", "dataset": "caselaw-v1-dev", "query": "어떤 사람이 관청 서류를 위조해 놓고 원본은 안 보여주고 복사본만 저한테 내밀었어요. 이렇게 복사본만 보여준 것도 위조한 관공서 문서를 쓴 죄가 되나요?", "relevant_document_ids": ["criminal::judgment::73861"]}
+{"id": "W179", "dataset": "caselaw-v1-dev", "query": "협력업체 몇 곳 담당자들에게 제 기술을 설명했는데, 다들 내용을 외부에 말하지 않기로 약속한 상태였어요. 이것 때문에 제 기술이 이미 세상에 알려진 걸로 취급되나요?", "relevant_document_ids": ["특허법원-2013허10126"]}
+{"id": "W044", "dataset": "caselaw-v1-dev", "query": "술자리에서 상대가 던진 병에 맞았다고 신고했는데 증거라고는 거의 제 말뿐이에요. 상대가 안 던졌다고 우기면 제 말은 믿어주지 않는 건가요?", "relevant_document_ids": ["criminal::judgment::335698"]}
+{"id": "W163", "dataset": "caselaw-v1-dev", "query": "제 제품이 남의 특허에 안 걸린다는 확인을 받고 싶은데, 실제로 만들지도 않고 앞으로 만들 계획도 없는 형태를 기준으로 심판을 청구해도 받아들여지나요?", "relevant_document_ids": ["특허법원-2016허6142"]}
+{"id": "W098", "dataset": "caselaw-v1-dev", "query": "1심에서 받은 형이 너무 무겁다고 생각해서 항소하려고 해요. 그사이 딱히 달라진 사정은 없는데, 2심에서 형을 낮춰줄 가능성이 있을까요?", "relevant_document_ids": ["대전지방법원-2020노3452"]}
+{"id": "W143", "dataset": "caselaw-v1-dev", "query": "국가 땅이 도시개발사업 구역에 들어가서 국가가 그 땅을 쓸 수 없게 된 뒤에도 저희가 계속 쓰고 있었다는 이유로 무단점유 변상금이 나왔는데, 그 기간에 대해서도 변상금을 내야 하나요?", "relevant_document_ids": ["administrative::judgment::347817"]}
+{"id": "W117", "dataset": "caselaw-v1-dev", "query": "저희 회사 등록이 법률이 아니라 장관이 만든 규칙 조항을 근거로 취소됐어요. 그 규칙이 법률에서 맡긴 범위를 벗어났는지는 무엇을 보고 따지나요?", "relevant_document_ids": ["administrative::judgment::183833"]}
+{"id": "W032", "dataset": "caselaw-v1-dev", "query": "오래전 일로 이제 와서 기소됐는데, 그 사이에 중국에 몇 달씩 왔다 갔다 한 적이 있어요. 해외에 나가 있던 기간은 무조건 공소시효가 멈춘 걸로 계산되나요?", "relevant_document_ids": ["criminal::judgment::329588"]}
+{"id": "W006", "dataset": "caselaw-v1-dev", "query": "저희 회사 현장에서 안전장치 없이 일하다 사고가 났는데, 대표는 그날 그런 작업을 하는 줄도 몰랐어요. 그래도 대표가 안전조치를 안 했다는 이유로 처벌받나요?", "relevant_document_ids": ["criminal::judgment::313951"]}
+{"id": "W106", "dataset": "caselaw-v1-dev", "query": "군 복무 중에 병을 얻었는데, 군 생활 때문에 생긴 병이라는 점만 인정되면 국가유공자로 등록될 수 있나요?", "relevant_document_ids": ["administrative::judgment::338488"]}
+{"id": "W035", "dataset": "caselaw-v1-dev", "query": "구직 사이트로 연락 온 회사가 면접도 없이 고객한테 돈을 받아서 여러 사람 이름으로 나눠 입금하라고 시켰어요. 저는 보이스피싱인 줄 정말 몰랐는데, 그래도 몰랐다는 말이 안 통하나요?", "relevant_document_ids": ["criminal::judgment::313466"]}
+{"id": "W137", "dataset": "caselaw-v1-dev", "query": "도로 공사 때문에 가게 건물이 수용되는데, 영업 보상을 받으려면 어느 시점에 제대로 장사를 하고 있었어야 하나요?", "relevant_document_ids": ["administrative::judgment::346646"]}
+{"id": "W077", "dataset": "caselaw-v1-dev", "query": "아파트 방수층이 기준보다 얇게 시공돼서 보수비를 받으려는데, 건설사는 재료값 차이만 물어주겠대요. 더 두껍게 바르느라 늘어나는 인건비는 못 받나요?", "relevant_document_ids": ["대전지방법원-2018가합104744"]}
+{"id": "W093", "dataset": "caselaw-v1-dev", "query": "회사 등기에 제가 이사로 올라가 있긴 했는데, 실제로는 사장님 지시 받으면서 매일 출근하고 매달 월급 받으며 일했어요. 이런 경우에도 밀린 월급이랑 퇴직금을 직원으로서 받을 수 있나요?", "relevant_document_ids": ["서울중앙지방법원-2018가단5040146"]}

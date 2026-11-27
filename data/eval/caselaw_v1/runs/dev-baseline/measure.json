@@ -1,0 +1,263 @@
+{
+ "support_judge_errors": 1,
+ "all": {
+  "n": 61,
+  "gold_doc": "10/61 = 0.16 [0.09, 0.28]",
+  "quote_chunk": "7/61 = 0.11 [0.06, 0.22]",
+  "quote_chunk_seen": "6/61 = 0.10 [0.05, 0.20]",
+  "sup_cut": "34/61 = 0.56 [0.43, 0.67]",
+  "sup_full": "41/61 = 0.67 [0.55, 0.78]",
+  "L3": "47/61 = 0.77 [0.65, 0.86]"
+ },
+ "groups": {
+  "corpus=administrative-v1": {
+   "n": 20,
+   "gold_doc": "7/20 = 0.35 [0.18, 0.57]",
+   "quote_chunk": "4/20 = 0.20 [0.08, 0.42]",
+   "quote_chunk_seen": "4/20 = 0.20 [0.08, 0.42]",
+   "sup_cut": "12/20 = 0.60 [0.39, 0.78]",
+   "sup_full": "14/20 = 0.70 [0.48, 0.85]",
+   "L3": "15/20 = 0.75 [0.53, 0.89]"
+  },
+  "corpus=civil-v1": {
+   "n": 16,
+   "gold_doc": "1/16 = 0.06 [0.01, 0.28]",
+   "quote_chunk": "1/16 = 0.06 [0.01, 0.28]",
+   "quote_chunk_seen": "1/16 = 0.06 [0.01, 0.28]",
+   "sup_cut": "6/16 = 0.38 [0.18, 0.61]",
+   "sup_full": "8/16 = 0.50 [0.28, 0.72]",
+   "L3": "11/16 = 0.69 [0.44, 0.86]"
+  },
+  "corpus=criminal-v1": {
+   "n": 15,
+   "gold_doc": "2/15 = 0.13 [0.04, 0.38]",
+   "quote_chunk": "2/15 = 0.13 [0.04, 0.38]",
+   "quote_chunk_seen": "1/15 = 0.07 [0.01, 0.30]",
+   "sup_cut": "9/15 = 0.60 [0.36, 0.80]",
+   "sup_full": "10/15 = 0.67 [0.42, 0.85]",
+   "L3": "14/15 = 0.93 [0.70, 0.99]"
+  },
+  "corpus=ip-v1": {
+   "n": 10,
+   "gold_doc": "0/10 = 0.00 [-0.00, 0.28]",
+   "quote_chunk": "0/10 = 0.00 [-0.00, 0.28]",
+   "quote_chunk_seen": "0/10 = 0.00 [-0.00, 0.28]",
+   "sup_cut": "7/10 = 0.70 [0.40, 0.89]",
+   "sup_full": "9/10 = 0.90 [0.60, 0.98]",
+   "L3": "7/10 = 0.70 [0.40, 0.89]"
+  },
+  "in_training=False": {
+   "n": 35,
+   "gold_doc": "9/35 = 0.26 [0.14, 0.42]",
+   "quote_chunk": "6/35 = 0.17 [0.08, 0.33]",
+   "quote_chunk_seen": "5/35 = 0.14 [0.06, 0.29]",
+   "sup_cut": "21/35 = 0.60 [0.44, 0.74]",
+   "sup_full": "24/35 = 0.69 [0.52, 0.81]",
+   "L3": "29/35 = 0.83 [0.67, 0.92]"
+  },
+  "in_training=True": {
+   "n": 26,
+   "gold_doc": "1/26 = 0.04 [0.01, 0.19]",
+   "quote_chunk": "1/26 = 0.04 [0.01, 0.19]",
+   "quote_chunk_seen": "1/26 = 0.04 [0.01, 0.19]",
+   "sup_cut": "13/26 = 0.50 [0.32, 0.68]",
+   "sup_full": "17/26 = 0.65 [0.46, 0.81]",
+   "L3": "18/26 = 0.69 [0.50, 0.83]"
+  },
+  "sup_cut=False": {
+   "n": 27,
+   "gold_doc": "3/27 = 0.11 [0.04, 0.28]",
+   "quote_chunk": "2/27 = 0.07 [0.02, 0.23]",
+   "quote_chunk_seen": "2/27 = 0.07 [0.02, 0.23]",
+   "sup_cut": "0/27 = 0.00 [0.00, 0.12]",
+   "sup_full": "8/27 = 0.30 [0.16, 0.48]",
+   "L3": "21/27 = 0.78 [0.59, 0.89]"
+  },
+  "sup_cut=True": {
+   "n": 34,
+   "gold_doc": "7/34 = 0.21 [0.10, 0.37]",
+   "quote_chunk": "5/34 = 0.15 [0.06, 0.30]",
+   "quote_chunk_seen": "4/34 = 0.12 [0.05, 0.27]",
+   "sup_cut": "34/34 = 1.00 [0.90, 1.00]",
+   "sup_full": "33/34 = 0.97 [0.85, 0.99]",
+   "L3": "26/34 = 0.76 [0.60, 0.88]"
+  }
+ },
+ "rule": [
+  "supported@5 (1,500) < 0.70: retrieval/evidence is the first bottleneck",
+  "L3 | supported < 0.80: generation is also a bottleneck"
+ ],
+ "kinds": {
+  "answer": 61
+ },
+ "wrong": [
+  {
+   "key": "caselaw-v1-dev:W026",
+   "corpus": "criminal-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W058",
+   "corpus": "civil-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W068",
+   "corpus": "civil-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W089",
+   "corpus": "civil-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W094",
+   "corpus": "civil-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W095",
+   "corpus": "civil-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W110",
+   "corpus": "administrative-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": false,
+   "sup_full": false,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W116",
+   "corpus": "administrative-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W136",
+   "corpus": "administrative-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W143",
+   "corpus": "administrative-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W145",
+   "corpus": "administrative-v1",
+   "in_training": false,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W174",
+   "corpus": "ip-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W177",
+   "corpus": "ip-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  },
+  {
+   "key": "caselaw-v1-dev:W191",
+   "corpus": "ip-v1",
+   "in_training": true,
+   "kind": "answer",
+   "gold_doc": false,
+   "quote_chunk": false,
+   "quote_chunk_seen": false,
+   "sup_cut": true,
+   "sup_full": true,
+   "L3": false
+  }
+ ]
+}
