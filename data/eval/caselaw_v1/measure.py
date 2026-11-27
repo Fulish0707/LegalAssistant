@@ -148,6 +148,6 @@ elif mode == "score":
             if cond] or ["baseline good: inspect the wrong answers"]
     report = {"support_judge_errors": len(failed), "all": block(allk), "groups": {name: block(ks) for name, ks in sorted(groups.items())}, "rule": rule,
               "kinds": dict(Counter(r["kind"] for r in rows.values())),
-              "wrong": [{"key": k, **rows[k]} for k in allk if not rows[k]["L3"]]}
+              "wrong": [{"key": k, **rows[k]} for k in allk if not rows[k]["L3"]], "rows": rows}
     (run / "measure.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(json.dumps({k: v for k, v in report.items() if k != "wrong"}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: v for k, v in report.items() if k not in ("wrong", "rows")}, ensure_ascii=False, indent=1))
