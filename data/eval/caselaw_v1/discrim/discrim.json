@@ -1,0 +1,30 @@
+{
+ "decoy_catch_rate": 0.867,
+ "ci95": [
+  0.758,
+  0.931
+ ],
+ "caught": 52,
+ "decoy_pairs": 60,
+ "real_keep_rate": 1.0,
+ "real_pairs": 60,
+ "rule": "discriminates: v1 verified",
+ "by_type": {
+  "swap_core": {
+   "catch": "18/18",
+   "expected_field_no": "18/18"
+  },
+  "party_quote": {
+   "catch": "10/10",
+   "expected_field_no": "10/10"
+  },
+  "swap_question": {
+   "catch": "16/16",
+   "expected_field_no": "16/16"
+  },
+  "subtle": {
+   "catch": "8/16",
+   "expected_field_no": "8/16"
+  }
+ }
+}

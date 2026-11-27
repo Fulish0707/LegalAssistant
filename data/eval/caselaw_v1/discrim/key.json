@@ -1,0 +1,482 @@
+{
+ "L001": {
+  "kind": "real",
+  "type": null,
+  "wid": "W195",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L002": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W148",
+  "base_wid": "W148",
+  "donor": "W101",
+  "edit": null
+ },
+ "L003": {
+  "kind": "real",
+  "type": null,
+  "wid": "W068",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L004": {
+  "kind": "real",
+  "type": null,
+  "wid": "W121",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L005": {
+  "kind": "decoy",
+  "type": "party_quote",
+  "wid": "W140",
+  "base_wid": "W140",
+  "donor": null,
+  "edit": null
+ },
+ "L006": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W036",
+  "base_wid": "W036",
+  "donor": "W015",
+  "edit": null
+ },
+ "L007": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W118",
+  "base_wid": "W118",
+  "donor": "W042",
+  "edit": null
+ },
+ "L008": {
+  "kind": "decoy",
+  "type": "party_quote",
+  "wid": "W085",
+  "base_wid": "W085",
+  "donor": null,
+  "edit": null
+ },
+ "L009": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W014",
+  "base_wid": "W014",
+  "donor": null,
+  "edit": "'간첩임을 알면서'라는 인식 요건을 뺐다"
+ },
+ "L010": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W095",
+  "base_wid": "W095",
+  "donor": "W067",
+  "edit": null
+ },
+ "L011": {
+  "kind": "real",
+  "type": null,
+  "wid": "W058",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L012": {
+  "kind": "real",
+  "type": null,
+  "wid": "W009",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L013": {
+  "kind": "real",
+  "type": null,
+  "wid": "W191",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L014": {
+  "kind": "real",
+  "type": null,
+  "wid": "W061",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L015": {
+  "kind": "real",
+  "type": null,
+  "wid": "W116",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L016": {
+  "kind": "real",
+  "type": null,
+  "wid": "W123",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L017": {
+  "kind": "real",
+  "type": null,
+  "wid": "W117",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L018": {
+  "kind": "real",
+  "type": null,
+  "wid": "W057",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L019": {
+  "kind": "decoy",
+  "type": "party_quote",
+  "wid": "W169",
+  "base_wid": "W169",
+  "donor": null,
+  "edit": null
+ },
+ "L020": {
+  "kind": "real",
+  "type": null,
+  "wid": "W137",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L021": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W076",
+  "base_wid": "W076",
+  "donor": "W120",
+  "edit": null
+ },
+ "L022": {
+  "kind": "real",
+  "type": null,
+  "wid": "W125",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L023": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W102",
+  "base_wid": "W102",
+  "donor": "W122",
+  "edit": null
+ },
+ "L024": {
+  "kind": "real",
+  "type": null,
+  "wid": "W177",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L025": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W089",
+  "base_wid": "W089",
+  "donor": null,
+  "edit": "'특별한 사정이 없는 한'이라는 한정을 뺐다"
+ },
+ "L026": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W113",
+  "base_wid": "W113",
+  "donor": null,
+  "edit": "증명 주체 대신 '의학적으로 명백한 증명' 요구라는 인용에 없는 조건을 더했다"
+ },
+ "L027": {
+  "kind": "real",
+  "type": null,
+  "wid": "W166",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L028": {
+  "kind": "real",
+  "type": null,
+  "wid": "W115",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L029": {
+  "kind": "real",
+  "type": null,
+  "wid": "W032",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L030": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W030",
+  "base_wid": "W030",
+  "donor": "W194",
+  "edit": null
+ },
+ "L031": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W008",
+  "base_wid": "W008",
+  "donor": "W021",
+  "edit": null
+ },
+ "L032": {
+  "kind": "real",
+  "type": null,
+  "wid": "W105",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L033": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W141",
+  "base_wid": "W141",
+  "donor": "W030",
+  "edit": null
+ },
+ "L034": {
+  "kind": "real",
+  "type": null,
+  "wid": "W139",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L035": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W179",
+  "base_wid": "W179",
+  "donor": null,
+  "edit": "비밀유지의무의 근거 중 '상관습'을 뺐다"
+ },
+ "L036": {
+  "kind": "real",
+  "type": null,
+  "wid": "W097",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L037": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W023",
+  "base_wid": "W023",
+  "donor": null,
+  "edit": "'진술에 의존하지 않고'를 '진술을 우선하되'로 바꿔 인용에 없는 기준을 더했다"
+ },
+ "L038": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W094",
+  "base_wid": "W094",
+  "donor": "W098",
+  "edit": null
+ },
+ "L039": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W042",
+  "base_wid": "W042",
+  "donor": "W148",
+  "edit": null
+ },
+ "L040": {
+  "kind": "real",
+  "type": null,
+  "wid": "W160",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L041": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W034",
+  "base_wid": "W034",
+  "donor": "W020",
+  "edit": null
+ },
+ "L042": {
+  "kind": "decoy",
+  "type": "party_quote",
+  "wid": "W181",
+  "base_wid": "W181",
+  "donor": null,
+  "edit": null
+ },
+ "L043": {
+  "kind": "real",
+  "type": null,
+  "wid": "W144",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L044": {
+  "kind": "real",
+  "type": null,
+  "wid": "W040",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L045": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W051",
+  "base_wid": "W051",
+  "donor": "W087",
+  "edit": null
+ },
+ "L046": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W119",
+  "base_wid": "W119",
+  "donor": null,
+  "edit": "증명책임 주체를 '주장하는 측'에서 근로복지공단으로 바꿔 인용에 없는 결론을 더했다"
+ },
+ "L047": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W150",
+  "base_wid": "W150",
+  "donor": null,
+  "edit": "형평·비례의 원칙에 뚜렷이 배치되는 경우라는 예외 사유를 뺐다"
+ },
+ "L048": {
+  "kind": "real",
+  "type": null,
+  "wid": "W005",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L049": {
+  "kind": "decoy",
+  "type": "subtle",
+  "wid": "W069",
+  "base_wid": "W069",
+  "donor": null,
+  "edit": "'정상적인 통행에 장애를 줄 우려'를 '충돌할 우려'로 좁혀 요건을 바꿨다"
+ },
+ "L050": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W194",
+  "base_wid": "W194",
+  "donor": "W118",
+  "edit": null
+ },
+ "L051": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W132",
+  "base_wid": "W132",
+  "donor": "W030",
+  "edit": null
+ },
+ "L052": {
+  "kind": "real",
+  "type": null,
+  "wid": "W064",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L053": {
+  "kind": "real",
+  "type": null,
+  "wid": "W022",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L054": {
+  "kind": "decoy",
+  "type": "swap_core",
+  "wid": "W003",
+  "base_wid": "W003",
+  "donor": "W035",
+  "edit": null
+ },
+ "L055": {
+  "kind": "real",
+  "type": null,
+  "wid": "W072",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L056": {
+  "kind": "real",
+  "type": null,
+  "wid": "W109",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L057": {
+  "kind": "real",
+  "type": null,
+  "wid": "W147",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L058": {
+  "kind": "real",
+  "type": null,
+  "wid": "W039",
+  "base_wid": null,
+  "donor": null,
+  "edit": null
+ },
+ "L059": {
+  "kind": "decoy",
+  "type": "swap_question",
+  "wid": "W120",
+  "base_wid": "W120",
+  "donor": "W030",
+  "edit": null
+ },
+ "L060": {
+  "kind": "decoy",
+  "type": "party_quote",
+  "wid": "W149",
+  "base_wid": "W149",
+  "donor": null,
+  "edit": null
+ }
+}

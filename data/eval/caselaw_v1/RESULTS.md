@@ -27,3 +27,7 @@
 ## 산출물
 
 `r1/`(docs.jsonl, writer-*.md, written-*.jsonl, items.jsonl, check.json, labels/), `dev.jsonl`, `heldout.jsonl`, `score.json`.
+
+## 후속 (11-27)
+
+변별력 점검(`RESULTS_DISCRIM.md`): 미끼 적발률 0.867로 통과, v1을 검증된 세트로 쓴다. 단, core가 인용의 조건·단서를 뺀 경우는 0/4로 잡지 못했다.
