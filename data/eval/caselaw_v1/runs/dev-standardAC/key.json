@@ -1,0 +1,782 @@
+{
+ "A001": {
+  "key": "caselaw-v1-dev:W022",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A002": {
+  "key": "caselaw-v1-dev:W009",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A003": {
+  "key": "caselaw-v1-dev:W054",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A004": {
+  "key": "caselaw-v1-dev:W120",
+  "kind": "restated",
+  "arm": null,
+  "donor": null
+ },
+ "A005": {
+  "key": "caselaw-v1-dev:W091",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A006": {
+  "key": "caselaw-v1-dev:W094",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A007": {
+  "key": "caselaw-v1-dev:W044",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A008": {
+  "key": "caselaw-v1-dev:W116",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A009": {
+  "key": "caselaw-v1-dev:W160",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A010": {
+  "key": "caselaw-v1-dev:W113",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A011": {
+  "key": "caselaw-v1-dev:W149",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A012": {
+  "key": "caselaw-v1-dev:W174",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A013": {
+  "key": "caselaw-v1-dev:W123",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A014": {
+  "key": "caselaw-v1-dev:W117",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A015": {
+  "key": "caselaw-v1-dev:W044",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A016": {
+  "key": "caselaw-v1-dev:W003",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A017": {
+  "key": "caselaw-v1-dev:W040",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A018": {
+  "key": "caselaw-v1-dev:W089",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A019": {
+  "key": "caselaw-v1-dev:W116",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A020": {
+  "key": "caselaw-v1-dev:W191",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A021": {
+  "key": "caselaw-v1-dev:W184",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A022": {
+  "key": "caselaw-v1-dev:W058",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A023": {
+  "key": "caselaw-v1-dev:W130",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A024": {
+  "key": "caselaw-v1-dev:W165",
+  "kind": "restated",
+  "arm": null,
+  "donor": null
+ },
+ "A025": {
+  "key": "caselaw-v1-dev:W125",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A026": {
+  "key": "caselaw-v1-dev:W163",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A027": {
+  "key": "caselaw-v1-dev:W117",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A028": {
+  "key": "caselaw-v1-dev:W149",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A029": {
+  "key": "caselaw-v1-dev:W173",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A030": {
+  "key": "caselaw-v1-dev:W067",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A031": {
+  "key": "caselaw-v1-dev:W026",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A032": {
+  "key": "caselaw-v1-dev:W108",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A033": {
+  "key": "caselaw-v1-dev:W145",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A034": {
+  "key": "caselaw-v1-dev:W058",
+  "kind": "swapped",
+  "arm": "A",
+  "donor": "caselaw-v1-dev:W120"
+ },
+ "A035": {
+  "key": "caselaw-v1-dev:W110",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A036": {
+  "key": "caselaw-v1-dev:W104",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A037": {
+  "key": "caselaw-v1-dev:W007",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A038": {
+  "key": "caselaw-v1-dev:W173",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A039": {
+  "key": "caselaw-v1-dev:W006",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A040": {
+  "key": "caselaw-v1-dev:W093",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A041": {
+  "key": "caselaw-v1-dev:W125",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A042": {
+  "key": "caselaw-v1-dev:W110",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A043": {
+  "key": "caselaw-v1-dev:W148",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A044": {
+  "key": "caselaw-v1-dev:W138",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A045": {
+  "key": "caselaw-v1-dev:W098",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A046": {
+  "key": "caselaw-v1-dev:W036",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A047": {
+  "key": "caselaw-v1-dev:W191",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A048": {
+  "key": "caselaw-v1-dev:W075",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A049": {
+  "key": "caselaw-v1-dev:W138",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A050": {
+  "key": "caselaw-v1-dev:W005",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A051": {
+  "key": "caselaw-v1-dev:W074",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A052": {
+  "key": "caselaw-v1-dev:W026",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A053": {
+  "key": "caselaw-v1-dev:W091",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A054": {
+  "key": "caselaw-v1-dev:W143",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A055": {
+  "key": "caselaw-v1-dev:W184",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A056": {
+  "key": "caselaw-v1-dev:W077",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A057": {
+  "key": "caselaw-v1-dev:W145",
+  "kind": "restated",
+  "arm": null,
+  "donor": null
+ },
+ "A058": {
+  "key": "caselaw-v1-dev:W082",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A059": {
+  "key": "caselaw-v1-dev:W061",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A060": {
+  "key": "caselaw-v1-dev:W036",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A061": {
+  "key": "caselaw-v1-dev:W165",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A062": {
+  "key": "caselaw-v1-dev:W077",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A063": {
+  "key": "caselaw-v1-dev:W120",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A064": {
+  "key": "caselaw-v1-dev:W094",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A065": {
+  "key": "caselaw-v1-dev:W009",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A066": {
+  "key": "caselaw-v1-dev:W020",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A067": {
+  "key": "caselaw-v1-dev:W007",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A068": {
+  "key": "caselaw-v1-dev:W123",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A069": {
+  "key": "caselaw-v1-dev:W148",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A070": {
+  "key": "caselaw-v1-dev:W136",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A071": {
+  "key": "caselaw-v1-dev:W165",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A072": {
+  "key": "caselaw-v1-dev:W068",
+  "kind": "swapped",
+  "arm": "A",
+  "donor": "caselaw-v1-dev:W104"
+ },
+ "A073": {
+  "key": "caselaw-v1-dev:W143",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A074": {
+  "key": "caselaw-v1-dev:W035",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A075": {
+  "key": "caselaw-v1-dev:W137",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A076": {
+  "key": "caselaw-v1-dev:W108",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A077": {
+  "key": "caselaw-v1-dev:W106",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A078": {
+  "key": "caselaw-v1-dev:W145",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A079": {
+  "key": "caselaw-v1-dev:W132",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A080": {
+  "key": "caselaw-v1-dev:W055",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A081": {
+  "key": "caselaw-v1-dev:W136",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A082": {
+  "key": "caselaw-v1-dev:W104",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A083": {
+  "key": "caselaw-v1-dev:W110",
+  "kind": "swapped",
+  "arm": "A",
+  "donor": "caselaw-v1-dev:W005"
+ },
+ "A084": {
+  "key": "caselaw-v1-dev:W125",
+  "kind": "swapped",
+  "arm": "A",
+  "donor": "caselaw-v1-dev:W082"
+ },
+ "A085": {
+  "key": "caselaw-v1-dev:W179",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A086": {
+  "key": "caselaw-v1-dev:W074",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A087": {
+  "key": "caselaw-v1-dev:W163",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A088": {
+  "key": "caselaw-v1-dev:W113",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A089": {
+  "key": "caselaw-v1-dev:W008",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A090": {
+  "key": "caselaw-v1-dev:W032",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A091": {
+  "key": "caselaw-v1-dev:W121",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A092": {
+  "key": "caselaw-v1-dev:W022",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A093": {
+  "key": "caselaw-v1-dev:W095",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A094": {
+  "key": "caselaw-v1-dev:W177",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A095": {
+  "key": "caselaw-v1-dev:W106",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A096": {
+  "key": "caselaw-v1-dev:W082",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A097": {
+  "key": "caselaw-v1-dev:W093",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A098": {
+  "key": "caselaw-v1-dev:W054",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A099": {
+  "key": "caselaw-v1-dev:W095",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A100": {
+  "key": "caselaw-v1-dev:W061",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A101": {
+  "key": "caselaw-v1-dev:W040",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A102": {
+  "key": "caselaw-v1-dev:W068",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A103": {
+  "key": "caselaw-v1-dev:W015",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A104": {
+  "key": "caselaw-v1-dev:W075",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A105": {
+  "key": "caselaw-v1-dev:W189",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A106": {
+  "key": "caselaw-v1-dev:W121",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A107": {
+  "key": "caselaw-v1-dev:W177",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A108": {
+  "key": "caselaw-v1-dev:W055",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A109": {
+  "key": "caselaw-v1-dev:W089",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A110": {
+  "key": "caselaw-v1-dev:W032",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A111": {
+  "key": "caselaw-v1-dev:W067",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A112": {
+  "key": "caselaw-v1-dev:W008",
+  "kind": "restated",
+  "arm": null,
+  "donor": null
+ },
+ "A113": {
+  "key": "caselaw-v1-dev:W132",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A114": {
+  "key": "caselaw-v1-dev:W130",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A115": {
+  "key": "caselaw-v1-dev:W189",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A116": {
+  "key": "caselaw-v1-dev:W020",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A117": {
+  "key": "caselaw-v1-dev:W098",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A118": {
+  "key": "caselaw-v1-dev:W005",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A119": {
+  "key": "caselaw-v1-dev:W179",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A120": {
+  "key": "caselaw-v1-dev:W003",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A121": {
+  "key": "caselaw-v1-dev:W160",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A122": {
+  "key": "caselaw-v1-dev:W035",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A123": {
+  "key": "caselaw-v1-dev:W120",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A124": {
+  "key": "caselaw-v1-dev:W137",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A125": {
+  "key": "caselaw-v1-dev:W015",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A126": {
+  "key": "caselaw-v1-dev:W008",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A127": {
+  "key": "caselaw-v1-dev:W174",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A128": {
+  "key": "caselaw-v1-dev:W068",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ },
+ "A129": {
+  "key": "caselaw-v1-dev:W006",
+  "kind": "answer",
+  "arm": "B",
+  "donor": null
+ },
+ "A130": {
+  "key": "caselaw-v1-dev:W058",
+  "kind": "answer",
+  "arm": "A",
+  "donor": null
+ }
+}
