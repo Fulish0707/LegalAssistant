@@ -1,0 +1,218 @@
+{
+ "targets": 27,
+ "classes": {
+  "RANK": 6,
+  "CUT": 8,
+  "DEEP": 3,
+  "MISS": 10
+ },
+ "next_direction": "MISS",
+ "same_top5_as_frozen": 61,
+ "gold_doc_rank": {
+  "none": 39,
+  "6-20": 7,
+  "1-5": 10,
+  "21-100": 5
+ },
+ "quote_chunk_rank": {
+  "none": 42,
+  "1-5": 7,
+  "6-20": 5,
+  "21-100": 7
+ },
+ "quote_offset": {
+  "beyond_1500": 7,
+  "head": 12
+ },
+ "top5_section_roles": {
+  "unknown": 305
+ },
+ "judge_errors": 1,
+ "by_corpus": {
+  "administrative-v1": {
+   "CUT": 3,
+   "DEEP": 2,
+   "MISS": 2,
+   "RANK": 1
+  },
+  "civil-v1": {
+   "MISS": 6,
+   "CUT": 2,
+   "DEEP": 1,
+   "RANK": 1
+  },
+  "criminal-v1": {
+   "RANK": 4,
+   "MISS": 1,
+   "CUT": 1
+  },
+  "ip-v1": {
+   "MISS": 1,
+   "CUT": 2
+  }
+ },
+ "rows": {
+  "caselaw-v1-dev:W089": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W094": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W068": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W075": {
+   "class": "CUT",
+   "gold_rank": 12,
+   "quote_rank": 12,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W058": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W095": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W067": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W108": {
+   "class": "CUT",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W123": {
+   "class": "CUT",
+   "gold_rank": 1,
+   "quote_rank": 1,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W091": {
+   "class": "CUT",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W132": {
+   "class": "DEEP",
+   "gold_rank": 31,
+   "quote_rank": 31,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W121": {
+   "class": "DEEP",
+   "gold_rank": 2,
+   "quote_rank": null,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W110": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W165": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W184": {
+   "class": "CUT",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W008": {
+   "class": "RANK",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W003": {
+   "class": "RANK",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W138": {
+   "class": "CUT",
+   "gold_rank": 2,
+   "quote_rank": 2,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W074": {
+   "class": "DEEP",
+   "gold_rank": 35,
+   "quote_rank": 35,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W020": {
+   "class": "RANK",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W022": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W054": {
+   "class": "RANK",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "civil-v1"
+  },
+  "caselaw-v1-dev:W009": {
+   "class": "CUT",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W179": {
+   "class": "CUT",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "ip-v1"
+  },
+  "caselaw-v1-dev:W006": {
+   "class": "RANK",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "criminal-v1"
+  },
+  "caselaw-v1-dev:W106": {
+   "class": "MISS",
+   "gold_rank": null,
+   "quote_rank": null,
+   "corpus": "administrative-v1"
+  },
+  "caselaw-v1-dev:W137": {
+   "class": "RANK",
+   "gold_rank": 26,
+   "quote_rank": 26,
+   "corpus": "administrative-v1"
+  }
+ }
+}
