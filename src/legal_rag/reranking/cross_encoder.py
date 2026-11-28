@@ -63,6 +63,14 @@ class CrossEncoderReranker:
                                              dtype=self.dtype, local_files_only=self.local_files_only)
         return self._encoder
 
+    def score(self, query: str, texts: list[str]) -> list[float]:
+        """The model's score for each (query, text) pair, in input order."""
+        if not texts:
+            return []
+        encoder = self.encoder()
+        with self._score_lock:
+            return [float(score) for score in encoder.predict([(query, text) for text in texts], batch_size=self.batch_size)]
+
     def rerank(self, query: str, candidates: list[ScoredChunk], k: int) -> list[ScoredChunk]:
         if k <= 0 or not candidates:
             return []

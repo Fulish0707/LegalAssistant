@@ -135,6 +135,9 @@ class RagSettings(_Section):
     history_turns: int = 4
     max_regenerations: int = 1
     max_evidence_chars: int = Field(default=1500, ge=1)
+    # Which max_evidence_chars of a longer chunk the answer model sees: its head, or the part the
+    # reranker scores closest to the question. Experiment: data/eval/caselaw_v1/PLAN_QUERY_WINDOW.md.
+    evidence_window: Literal["head", "query"] = "head"
     context_neighbor_radius: int = Field(default=0, ge=0, le=2)
     context_neighbor_corpora: list[str] = Field(default_factory=list)
     max_context_chars: int | None = Field(default=None, ge=1)

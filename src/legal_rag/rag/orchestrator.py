@@ -37,6 +37,20 @@ def _unconfirmed_case_sources(bundle: EvidenceBundle, support_roles: dict[str, s
             if item.header.get("Type") != "Statute" and support_roles.get(item.source_id) not in {"finding", "legal_rule"}]
 
 
+def _window_scorer(settings: Settings, retriever: Retriever):
+    """The reranker's pair scorer when rag.evidence_window is "query"; None keeps the head."""
+    if settings.rag.evidence_window != "query":
+        return None
+    scorer = getattr(getattr(retriever, "reranker", None), "score", None)
+    if scorer is None:  # e.g. a frozen replay retriever, which carries no reranker
+        from legal_rag.factory import build_reranker
+
+        scorer = getattr(build_reranker(settings), "score", None)
+    if scorer is None:
+        raise ValueError("rag.evidence_window='query' needs the cross-encoder reranker (rerank.backend: cross_encoder)")
+    return scorer
+
+
 class Orchestrator:
     def __init__(
         self,
@@ -81,6 +95,7 @@ class Orchestrator:
                 max_context_chars=settings.rag.max_context_chars,
                 neighbor_corpora=settings.rag.context_neighbor_corpora,
                 neighbor_lookup=getattr(retriever, "neighbor_chunks", None),
+                window_scorer=_window_scorer(settings, retriever),
             ),
             generator=Generator(model, temperature=settings.llm.temperature, max_tokens=settings.llm.max_tokens,
                                 plain_text=settings.llm.backend == "transformers", mask_case_figures=settings.rag.mask_case_figures,
@@ -191,7 +206,7 @@ class Orchestrator:
             hits = (chosen + [hit for hit in hits if hit.chunk.id not in held])[:k]
 
         with recorder.stage("context"):
-            bundle = self.context_builder.build(hits)
+            bundle = self.context_builder.build(hits, query=question)
         trace.evidence_ids = [item.chunk_id for item in bundle.items]
 
         if policy_scope is not None:
@@ -253,7 +268,7 @@ class Orchestrator:
                             seen.add(key)
                             merged.append(hit)
                     hits = merged[:k]
-                    bundle = self.context_builder.build(hits)
+                    bundle = self.context_builder.build(hits, query=question)
                     trace.search_queries.append(research_query)
                     trace.evidence_ids = [item.chunk_id for item in bundle.items]
             else:

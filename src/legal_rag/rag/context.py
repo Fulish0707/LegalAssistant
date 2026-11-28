@@ -8,11 +8,33 @@ from legal_rag.schemas import Chunk, CitationKind, Evidence, EvidenceBundle, Sco
 from legal_rag.chunking.roles import ROLE_LABELS
 
 
+WindowScorer = Callable[[str, list[str]], list[float]]
+
+
+def query_window(text: str, query: str, scorer: WindowScorer, max_chars: int, *, segment: int = 500, stride: int = 250) -> str:
+    """The ``max_chars`` of ``text`` around the segment the scorer finds closest to ``query``.
+
+    Segments are short enough for the reranker to read whole (512 tokens). The window keeps the
+    best segment and fills the rest with the text before and after it; ties keep the earliest.
+    """
+    if len(text) <= max_chars:
+        return text
+    starts = list(range(0, len(text) - segment + 1, stride))
+    if starts[-1] != len(text) - segment:
+        starts.append(len(text) - segment)
+    scores = scorer(query, [text[s:s + segment] for s in starts])
+    best = starts[max(range(len(starts)), key=lambda i: (scores[i], -i))]
+    begin = max(0, min(best - (max_chars - segment) // 2, len(text) - max_chars))
+    window = text[begin:begin + max_chars]
+    return ("…" if begin else "") + window + ("…" if begin + max_chars < len(text) else "")
+
+
 class ContextBuilder:
     def __init__(self, max_chars: int = 1500, *, neighbor_radius: int = 0,
                  max_context_chars: int | None = None,
                  neighbor_corpora: list[str] | None = None,
-                 neighbor_lookup: Callable[[Chunk, int], list[Chunk]] | None = None) -> None:
+                 neighbor_lookup: Callable[[Chunk, int], list[Chunk]] | None = None,
+                 window_scorer: WindowScorer | None = None) -> None:
         if max_chars < 1 or (max_context_chars is not None and max_context_chars < 1) or not 0 <= neighbor_radius <= 2:
             raise ValueError("Context limits must be positive and neighbor radius between zero and two.")
         if neighbor_radius and neighbor_lookup is None:
@@ -22,8 +44,13 @@ class ContextBuilder:
         self.max_context_chars = max_context_chars if max_context_chars is not None else (7500 if neighbor_radius else None)
         self.neighbor_lookup = neighbor_lookup
         self.neighbor_corpora = frozenset(neighbor_corpora or [])
+        # rag.evidence_window = "query": a long chunk shows the part closest to the question
+        # instead of its first max_chars (data/eval/caselaw_v1/PLAN_QUERY_WINDOW.md).
+        self.window_scorer = window_scorer
+        self._query: str | None = None
 
-    def build(self, hits: list[ScoredChunk]) -> EvidenceBundle:
+    def build(self, hits: list[ScoredChunk], query: str | None = None) -> EvidenceBundle:
+        self._query = query
         if not self.neighbor_radius and self.max_context_chars is None:
             return EvidenceBundle(items=[self._evidence(hit.chunk, f"S{n}", hit.score)
                                          for n, hit in enumerate(hits, 1)])
@@ -83,6 +110,11 @@ class ContextBuilder:
         else:
             header = {"Type": "Interpretation", "Authority": m.authority or "", "Reference number": m.reference_number or ""}
         header = {key: value for key, value in header.items() if value}
-        text = chunk.text if len(chunk.text) <= self.max_chars else chunk.text[: self.max_chars] + "…"
+        if len(chunk.text) <= self.max_chars:
+            text = chunk.text
+        elif self.window_scorer is not None and self._query:
+            text = query_window(chunk.text, self._query, self.window_scorer, self.max_chars)
+        else:
+            text = chunk.text[: self.max_chars] + "…"
         return Evidence(source_id=source_id, chunk_id=chunk.id, document_id=chunk.document_id,
                         document_type=chunk.document_type, header=header, text=text, score=score)
