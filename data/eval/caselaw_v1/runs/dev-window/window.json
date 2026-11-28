@@ -1,0 +1,512 @@
+{
+ "n": 61,
+ "supported@5_head": "34/61",
+ "supported@5_window": "32/61",
+ "delta": -0.033,
+ "gained": 0,
+ "lost": 2,
+ "sign_p_one_sided": 1.0,
+ "quote_seen_head": 6,
+ "quote_seen_window": 5,
+ "long_chunks_in_top5": 224,
+ "windows_moved": 54,
+ "window_seconds_mean": 0.58,
+ "window_seconds_max": 7.3,
+ "gates": {
+  "1_delta>=0.05": false,
+  "2_sign_p<0.05": false,
+  "3_quote_seen_drop<=1": true
+ },
+ "verdict": "FAIL",
+ "missing": 0,
+ "rows": {
+  "caselaw-v1-dev:W089": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W094": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W113": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 3
+  },
+  "caselaw-v1-dev:W005": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W068": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W130": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": true,
+   "quote_window": true,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W075": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 3
+  },
+  "caselaw-v1-dev:W058": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W095": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W026": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W055": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W120": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": true,
+   "quote_window": true,
+   "long_chunks": 5,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W116": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W067": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 0,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W108": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W149": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W104": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W123": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": true,
+   "quote_window": true,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W091": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W136": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W036": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": true,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W132": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W121": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W145": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W148": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W125": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W061": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W110": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W165": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W007": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W174": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 1,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W082": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W184": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W177": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W008": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W003": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 2,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W138": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": true,
+   "quote_window": true,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W173": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W040": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W191": {
+   "sup_head": true,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 3
+  },
+  "caselaw-v1-dev:W074": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W189": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W015": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 2,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W160": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 1,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W020": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 0,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W022": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W054": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 2,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W009": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W179": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W044": {
+   "sup_head": true,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 3
+  },
+  "caselaw-v1-dev:W163": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 0,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W098": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 0,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W143": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  },
+  "caselaw-v1-dev:W117": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W032": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 3
+  },
+  "caselaw-v1-dev:W006": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 2
+  },
+  "caselaw-v1-dev:W106": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W035": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W137": {
+   "sup_head": false,
+   "sup_window": false,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 3,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W077": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": true,
+   "quote_window": true,
+   "long_chunks": 5,
+   "changed": 1
+  },
+  "caselaw-v1-dev:W093": {
+   "sup_head": true,
+   "sup_window": true,
+   "quote_head": false,
+   "quote_window": false,
+   "long_chunks": 4,
+   "changed": 0
+  }
+ }
+}
