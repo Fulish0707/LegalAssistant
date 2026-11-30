@@ -55,6 +55,7 @@ if not secret_key:
         raise RuntimeError("SECRET_KEY must be configured outside development, local, or testing environments.")
     secret_key = "development-only-secret-key"
 
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(10 * 1024 * 1024)))
 app.config.update(
     SECRET_KEY=secret_key,
     SESSION_COOKIE_HTTPONLY=True,
@@ -62,8 +63,14 @@ app.config.update(
     SESSION_COOKIE_SECURE=not is_local_environment,
     QUOTA_IP_SALT=os.getenv("QUOTA_IP_SALT"),
     DAILY_AI_REQUEST_LIMIT=int(os.getenv("DAILY_AI_REQUEST_LIMIT", str(DAILY_AI_REQUEST_LIMIT))),
+    MAX_CONTENT_LENGTH=MAX_UPLOAD_BYTES,
 )
 app.config["QUOTA_IP_SALT"] = app.config["QUOTA_IP_SALT"] or secret_key
+
+
+@app.errorhandler(413)
+def payload_too_large(_error):
+    return jsonify({"error": f"파일 크기는 {MAX_UPLOAD_BYTES // (1024 * 1024)}MB 이하여야 합니다."}), 413
 
 
 @app.before_request
@@ -430,7 +437,7 @@ def _pilot_stream(stream, pilot):
                                   _conversation(), {"type": "error", "content": "파일럿 요청 처리가 중단되었습니다."})
 
 
-def _generate_legal_response_stream(user_input, pilot=None):
+def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect=False):
     """Stream a chat turn as SSE events; legal_rag's /v1/chat/stream writes the answer.
 
     The service retrieves, generates and verifies, and names each stage as it starts; the
@@ -477,9 +484,10 @@ def _generate_legal_response_stream(user_input, pilot=None):
                     try:
                         yield _sse(_stream_event(event))
                     except GeneratorExit:
-                        # A reload mid-turn: finish it without sending, so its reply is still
-                        # stored, as it was when nothing was sent until the answer was ready.
                         left = True
+                        if cancel_on_disconnect:
+                            return
+                        # A reload mid-turn on GET /chat: finish without sending so the reply is still stored.
             chat_response, sources = legal_backend.render(body, documents)
             questions = legal_backend.questions(body)
             if not left:
@@ -508,6 +516,9 @@ def _generate_legal_response_stream(user_input, pilot=None):
             "questions": questions,
         })
 
+    except GeneratorExit:
+        left = True
+        return
     except legal_backend.LegalBackendUnavailable:
         logging.exception("legal_rag /v1/chat is unavailable")
         if not pilot:
@@ -661,6 +672,23 @@ def chat():
 
     # Fallback to satisfy type checkers: ensure the route always returns a valid response
     return jsonify({"error": "Invalid request method."}), 405
+
+
+@app.route('/chat/stream', methods=['POST'])
+def chat_stream():
+    """POST-based SSE stream: keeps user prompts out of URLs and cancels backend work on abort."""
+    data = request.get_json(silent=True) or {}
+    if data.get("pilot") is True:
+        return jsonify({"error": "파일럿 요청은 /chat을 사용해 주세요."}), 400
+    user_input = data.get('message')
+    if not user_input:
+        return jsonify({"error": "No message provided"}), 400
+    if len(user_input) > MESSAGE_MAX_CHARS:
+        return jsonify({"error": MESSAGE_TOO_LONG}), 400
+    session.pop("pilot_turn", None)
+    add_chat_message_to_db(session["user_id"], "user", user_input, _conversation())
+    return Response(stream_with_context(_generate_legal_response_stream(user_input, cancel_on_disconnect=True)),
+                    mimetype='text/event-stream')
 
 def _from_legal_backend(lookup, asked, missing):
     """Answer a page's read of the legal corpus: `lookup(url, asked)` as JSON, or the error to show."""
@@ -818,19 +846,36 @@ def allowed_file(filename, allowed_extensions):
            filename.rsplit('.', 1)[1].lower() in allowed_extensions
 
 
+def _valid_file_signature(file_path, extension):
+    """Verify magic bytes match the claimed extension before parsing."""
+    with open(file_path, "rb") as f:
+        head = f.read(4096)
+    signatures = {
+        "pdf": b"%PDF-",
+        "png": b"\x89PNG\r\n\x1a\n",
+        "jpg": b"\xff\xd8\xff",
+        "jpeg": b"\xff\xd8\xff",
+        "docx": b"PK\x03\x04",
+    }
+    if extension in signatures:
+        return head.startswith(signatures[extension])
+    return b"\x00" not in head
+
+
 @app.route('/process_document_ocr', methods=['POST'])
 def process_document_ocr():
     if llm_ocr is None:
         return jsonify({"error": "OCR processing requires optional OCR dependencies such as pytesseract."}), 503
-    llm = get_chat_model()
-    if llm is None:
+    analysis_mode = request.form.get('analysis_mode', 'report')
+    index_only = analysis_mode == 'index_only'
+    llm = None if index_only else get_chat_model()
+    if not index_only and llm is None:
         return jsonify({"error": "Document analysis requires an LLM provider to be configured."}), 503
 
     if 'file' not in request.files:
         return jsonify({"error": "No file part"}), 400
     file = request.files['file']
-    analysis_mode = request.form.get('analysis_mode', 'report')
-    add_to_knowledge_base = request.form.get('add_to_knowledge_base', '').lower() in {'1', 'true', 'yes', 'on'}
+    add_to_knowledge_base = index_only or request.form.get('add_to_knowledge_base', '').lower() in {'1', 'true', 'yes', 'on'}
 
     if file.filename == '':
         return jsonify({"error": "No selected file"}), 400
@@ -847,6 +892,28 @@ def process_document_ocr():
                                          suffix="." + extension) as temp_file:
             temp_file_path = temp_file.name
             file.save(temp_file)
+
+        if not _valid_file_signature(temp_file_path, extension):
+            return jsonify({"error": "파일 형식이 확장자와 일치하지 않습니다."}), 400
+
+        if index_only:
+            extraction, status_code = llm_ocr.extract_text_from_document(temp_file_path, extension, app.logger)
+            if status_code != 200:
+                return jsonify(extraction), status_code
+            extracted_text = extraction.get("text", "")
+            if not extracted_text.strip():
+                return jsonify({"error": "Could not extract text from the document, or the document is empty/non-textual."}), 400
+            kb_result = ingest_text_to_vector_store(
+                text=extracted_text,
+                source_name=filename,
+                metadata={"analysis_mode": "index_only", "uploaded_via": "document_workspace"},
+                user_id=session["user_id"],
+            )
+            return jsonify({
+                "analysis_mode": "index_only",
+                "extracted_text_length": len(extracted_text),
+                "knowledge_base": kb_result,
+            }), 200
 
         result_dict, status_code = llm_ocr.analyze_document(
             file_path=temp_file_path,

@@ -435,9 +435,7 @@ ${LC.reader()}
 
     const fd = new FormData();
     fd.append('file', file);
-    fd.append('analysis_mode', 'summary');
-    fd.append('user_instructions', '');
-    fd.append('question', '');
+    fd.append('analysis_mode', 'index_only');
     fd.append('add_to_knowledge_base', 'true');
 
     fetch('/process_document_ocr', { method: 'POST', body: fd })
@@ -448,7 +446,10 @@ ${LC.reader()}
         const entry = LC.DOCS.find(d => d.name === file.name && d.state === '처리 중') || LC.DOCS[LC.DOCS.length - 1];
         entry.state = ok ? '색인 완료' : '처리 실패';
         entry.chunks = kb.chunk_count || 0;
-        if (!ok) console.error('Upload failed:', (res && res.error) || kb.message);
+        if (!ok) {
+          entry.error = (res && res.error) || kb.message || '';
+          console.error('Upload failed:', entry.error);
+        }
         LC.render();
         LC.fetchKnowledgeBaseStatus();
         if (onDone) onDone(res);

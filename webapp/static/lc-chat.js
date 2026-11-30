@@ -20,6 +20,7 @@
   };
 
   let sse = null;
+  let abortCtrl = null;
 
   /* ---------- 화면 ---------- */
 
@@ -246,53 +247,85 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
     LC.pinThread = true;
     LC.render();
 
-    fetch('/chat', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(payload)
-    }).then(response => {
-      if (!response.ok) throw new Error('Message rejected');
+    function handleEvent(data, close){
+      if (data.type === 'thought') { LC.S.traceLines.push(data.content); updateStage(data.content); }
+      else if (data.type === 'draft') { growDraft(data.content); }
+      else if (data.type === 'draft_reset') { if (P.writing) { P.writing = ''; renderKeepingInput(); } }
+      else if (data.type === 'final_response') {
+        P.extra.push({ role:'agent', text: data.chat_response });
+        P.questions = data.questions || [];
+        LC.SOURCES = sourceCards(data.sources);
+        P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
+      }
+      else if (data.type === 'error') {
+        P.extra.push({ role:'agent', text:'오류: ' + data.content }); P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
+      }
+      else if (data.type === 'stream_end') { P.thinking = false; P.writing = ''; close(); LC.render(); }
+    }
+
+    function openSse(){
       if (sse) sse.close();
       const qs = new URLSearchParams({ message: text });
       if (payload.pilot) qs.set('request_id', payload.request_id);
       let retried = false;
       function connect() {
         sse = new EventSource('/chat?' + qs.toString());
-
-      sse.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.type === 'thought') { LC.S.traceLines.push(data.content); updateStage(data.content); }
-          else if (data.type === 'draft') { growDraft(data.content); }
-          else if (data.type === 'draft_reset') { if (P.writing) { P.writing = ''; renderKeepingInput(); } }
-          else if (data.type === 'final_response') {
-            P.extra.push({ role:'agent', text: data.chat_response });
-            P.questions = data.questions || [];
-            LC.SOURCES = sourceCards(data.sources);
-            P.thinking = false; P.writing = ''; sse.close(); LC.pinThread = true; LC.render();
+        const close = () => { if (sse) { sse.close(); sse = null; } };
+        sse.onmessage = (event) => {
+          try {
+            handleEvent(JSON.parse(event.data), close);
+          } catch (err) {
+            console.error('SSE parse error:', err);
+            P.extra.push({ role:'agent', text:'응답을 해석하는 중 오류가 발생했습니다.' });
+            P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
           }
-          else if (data.type === 'error') {
-            P.extra.push({ role:'agent', text:'오류: ' + data.content }); P.thinking = false; P.writing = ''; sse.close(); LC.pinThread = true; LC.render();
-          }
-          else if (data.type === 'stream_end') { P.thinking = false; P.writing = ''; sse.close(); LC.render(); }
-        } catch (err) {
-          console.error('SSE parse error:', err);
-          P.extra.push({ role:'agent', text:'응답을 해석하는 중 오류가 발생했습니다.' });
-          P.thinking = false; P.writing = ''; LC.pinThread = true; LC.render();
-        }
-      };
-
-      sse.onerror = () => {
-        if (payload.pilot && !retried) { retried = true; sse.close(); connect(); return; }
-        P.extra.push({ role:'agent', text:'서버 연결이 끊어졌습니다.' });
-        P.thinking = false; P.writing = ''; sse.close(); LC.pinThread = true; LC.render();
-      };
+        };
+        sse.onerror = () => {
+          if (payload.pilot && !retried) { retried = true; close(); connect(); return; }
+          P.extra.push({ role:'agent', text:'서버 연결이 끊어졌습니다.' });
+          P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
+        };
       }
       connect();
+    }
+
+    if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
+    const postStream = !P.pilot && typeof AbortController !== 'undefined' && typeof TextDecoder !== 'undefined';
+    if (postStream) abortCtrl = new AbortController();
+
+    fetch(postStream ? '/chat/stream' : '/chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+      ...(postStream ? { signal: abortCtrl.signal } : {})
+    }).then(async response => {
+      if (!response.ok) throw new Error('Message rejected');
+      if (!postStream || !response.body || typeof response.body.getReader !== 'function') {
+        abortCtrl = null;
+        openSse();
+        return;
+      }
+      const reader = response.body.getReader(), dec = new TextDecoder();
+      const close = () => { if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; } };
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split('\n');
+        buf = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          try { handleEvent(JSON.parse(line.slice(6)), close); }
+          catch (err) { console.error('SSE parse error:', err); }
+        }
+      }
+      if (P.thinking) { P.thinking = false; P.writing = ''; LC.pinThread = true; LC.render(); }
     }).catch((err) => {
+      if (err && err.name === 'AbortError') return;
       console.error('Message send error:', err);
       P.extra.push({ role:'agent', text:'메시지를 보내는 중 오류가 발생했습니다.' });
-      P.thinking = false; P.writing = ''; LC.pinThread = true; LC.render();
+      P.thinking = false; P.writing = ''; abortCtrl = null; LC.pinThread = true; LC.render();
     });
   }
 
@@ -388,6 +421,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
   /* 새 상담을 열거나 이전 상담을 다시 연다. 이전 상담의 기록은 서버에 남는다 */
   async function openConversation(path, body){
     if (sse) { sse.close(); sse = null; }
+    if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
     try {
       const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
       if (!r.ok) throw new Error(r.statusText);
@@ -457,6 +491,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       stop: () => {
         if (!P.thinking) return false;
         if (sse) { sse.close(); sse = null; }
+        if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
         P.thinking = false;
         P.writing = '';
         P.extra.push({ role: 'agent', text: '답변 생성을 중단했습니다.' });

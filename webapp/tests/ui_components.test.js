@@ -41,6 +41,8 @@ function fullHarness(opts) {
   const context = {
     console,
     URLSearchParams,
+    AbortController,
+    TextDecoder,
     setTimeout,
     confirm: () => true,
     crypto: { randomUUID: () => 'req-1' },
@@ -232,4 +234,48 @@ test('narrow viewport starts with rail closed and opens on toggleRail', () => {
   h.click('toggleRail');
   assert.equal(h.LC.S.railOpen, true);
   assert.match(h.elements.app.innerHTML, /class="lc-rail"/);
+});
+
+test('POST /chat/stream consumes ReadableStream without EventSource and stop aborts signal', async () => {
+  const h = fullHarness();
+  await settle();
+  const requests = [];
+  let aborted = false;
+  let releaseRead;
+  h.context.fetch = (url, opts) => {
+    requests.push({ url, opts });
+    if (url !== '/chat/stream') return Promise.resolve({ ok: true, json: async () => ({}) });
+    opts.signal.addEventListener('abort', () => { aborted = true; if (releaseRead) releaseRead({ done: true }); });
+    let step = 0;
+    return Promise.resolve({
+      ok: true,
+      body: {
+        getReader() {
+          return {
+            read() {
+              if (step === 0) {
+                step += 1;
+                const chunk = new TextEncoder().encode('data: ' + JSON.stringify({ type: 'thought', content: '검색 중' }) + '\n\n');
+                return Promise.resolve({ done: false, value: chunk });
+              }
+              return new Promise(resolve => { releaseRead = resolve; });
+            },
+          };
+        },
+      },
+    });
+  };
+
+  h.emit('input', { target: { id: 'userInput', value: '포스트 스트림 질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  assert.equal(requests[0].url, '/chat/stream');
+  assert.equal(h.streams.length, 0);
+  assert.equal(aborted, false);
+
+  h.click('stop');
+  assert.equal(aborted, true);
+  assert.match(h.elements.app.innerHTML, /답변 생성을 중단했습니다\./);
 });
