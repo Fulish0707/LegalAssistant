@@ -14,7 +14,9 @@ window.LC = window.LC || {};
     chunkLabel: '지식베이스 확인 중',
     traceOpen: false,
     traceLines: [],
-    activeMatter: 0
+    activeMatter: 0,
+    railOpen: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth > 860 : true,
+    activeSource: null
   };
   LC.pinThread = true;   // 첫 렌더와 새 메시지 후에는 스레드를 맨 아래로
 
@@ -24,16 +26,15 @@ window.LC = window.LC || {};
   LC.pct = n => Math.round(n * 100) + '%';
 
   LC.pill = on =>
-    'flex:none;white-space:nowrap;padding:3px 9px;border-radius:999px;border:1px solid ' + (on ? a : '#e6e3dd') +
-    ';background:' + (on ? '#e6f0f0' : '#fff') + ';color:' + (on ? a : '#767d83') + ';font-size:10.5px;cursor:pointer';
+    'flex:none;white-space:nowrap;padding:3px 9px;border-radius:999px;border:1px solid ' + (on ? a : '#e6e2da') +
+    ';background:' + (on ? '#eaf1f7' : '#fff') + ';color:' + (on ? a : '#6e757e') + ';font-size:11px;cursor:pointer';
 
   LC.chip = on =>
     'display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:0;background:' +
-    (on ? '#e6f0f0' : 'transparent') + ';color:' + (on ? a : '#3d4348') + ';font-size:12.5px;font-weight:' + (on ? '500' : '400') + ';cursor:pointer';
+    (on ? '#eaf1f7' : 'transparent') + ';color:' + (on ? a : '#3b4048') + ';font-size:12.5px;font-weight:' + (on ? '600' : '400') + ';cursor:pointer';
 
-  LC.bar = (score, w, h) =>
-    '<span style="width:' + w + 'px;height:' + h + 'px;border-radius:3px;background:#eeeae2;overflow:hidden;display:block">' +
-    '<span style="display:block;height:100%;width:' + LC.pct(score) + ';background:' + a + '"></span></span>';
+  LC.bar = score =>
+    '<span class="lc-meter"><span class="lc-meter-fill" style="width:' + LC.pct(score) + '"></span></span>';
 
   /* 선형 SVG 아이콘 — 이모지 대신 사용 */
   const ICONS = {
@@ -49,18 +50,23 @@ window.LC = window.LC || {};
     book:   '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     upload: '<path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/>',
     print:  '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
-    chart:  '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+    chart:  '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    stop:   '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    panel:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+    copy:   '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    arrow:  '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8"/>'
   };
   LC.icon = (name, size, color) =>
     '<svg width="' + (size || 14) + '" height="' + (size || 14) + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') +
     '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">' + (ICONS[name] || '') + '</svg>';
 
-  LC.sectionLabel = t => '<div style="font-size:10px;letter-spacing:.16em;color:#9aa0a5">' + LC.esc(t) + '</div>';
+  LC.sectionLabel = t => '<div style="font-size:10px;font-weight:600;letter-spacing:.14em;color:#99a0a8">' + LC.esc(t) + '</div>';
 
   LC.pageHeader = (title, note) => `
 <div style="display:flex;flex-direction:column;gap:5px">
-  <div style="font-family:'Noto Serif KR',serif;font-size:20px;font-weight:700">${LC.esc(title)}</div>
-  <div style="font-size:12.5px;color:#767d83">${LC.esc(note)}</div>
+  <div style="font-family:var(--font-serif);font-size:21px;font-weight:700;letter-spacing:-.02em">${LC.esc(title)}</div>
+  <div style="font-size:13px;color:var(--ink-3)">${LC.esc(note)}</div>
 </div>`;
 
   /* ---------- 사이드바 공통 블록 ---------- */
@@ -78,15 +84,15 @@ window.LC = window.LC || {};
   };
 
   LC.matterList = () => !LC.MATTERS.length ? '' : `
-<div style="display:flex;flex-direction:column;gap:3px">
-  ${LC.sectionLabel('상담').replace('font-size:10px', 'padding:0 8px 7px;font-size:10px')}
+<div style="display:flex;flex-direction:column;gap:4px">
+  <div style="padding:0 8px 4px">${LC.sectionLabel('상담')}</div>
   ${LC.MATTERS.map((c, i) => `
-  <button class="lc-ghost" data-act="pickMatter" data-key="${i}" style="display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;padding:10px;border:0;border-radius:10px;background:${LC.S.activeMatter === i ? '#f2efe9' : 'transparent'};color:#14171a;cursor:pointer">
+  <button class="lc-matter${LC.S.activeMatter === i ? ' is-active' : ''}" data-act="pickMatter" data-key="${i}">
     <div style="display:flex;align-items:center;gap:7px;min-width:0">
-      <span style="width:7px;height:7px;flex:none;border-radius:50%;background:${c.live ? a : '#d8d4cc'};display:inline-block"></span>
-      <span style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${LC.esc(c.title)}</span>
+      <span style="width:7px;height:7px;flex:none;border-radius:50%;background:${c.live ? a : '#d5d0c7'};display:inline-block"></span>
+      <span style="font-size:13px;font-weight:${LC.S.activeMatter === i ? '600' : '500'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${LC.esc(c.title)}</span>
     </div>
-    <div style="display:flex;gap:6px;padding-left:14px;font-size:11px;color:#9aa0a5"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
+    <div style="display:flex;gap:6px;padding-left:14px;font-size:11px;color:var(--ink-4)"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
   </button>`).join('')}
 </div>`;
 
@@ -95,43 +101,35 @@ window.LC = window.LC || {};
 
   function topBar(){
     return `
-<div style="flex:none;height:52px;display:flex;align-items:center;gap:18px;padding:0 20px;background:#fff;border-bottom:1px solid #e6e3dd">
-  <div style="display:flex;align-items:center;gap:9px;flex:none">
-    <span style="width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:7px;background:${a};color:#fff;font-family:'Noto Serif KR',serif;font-size:12px;font-weight:700">法</span>
-    <span style="font-size:14.5px;font-weight:700;letter-spacing:-.01em">법률 상담 데스크</span>
-    <span style="padding:2px 7px;border-radius:5px;background:#f2efe9;font-size:10px;letter-spacing:.06em;color:#767d83">BETA</span>
+<header class="lc-topbar">
+  <div class="lc-brand">
+    <span class="lc-crest">法</span>
+    <span class="lc-brand-name">법률 상담 데스크</span>
+    <span class="lc-beta">BETA</span>
   </div>
-  <a class="lc-outline" href="cases.html" style="flex:1;max-width:420px;min-width:0;display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #e6e3dd;border-radius:9px;background:#faf9f6;color:#767d83;font-size:12.5px;white-space:nowrap;overflow:hidden;text-decoration:none">
-    ${LC.icon('search', 13, '#9aa0a5')}
+  <nav class="lc-nav" aria-label="주요 메뉴">
+    ${LC.TABS.map(t => {
+      const on = t.label === LC.page.id;
+      return on
+        ? `<span class="lc-nav-item is-active" aria-current="page">${LC.esc(t.label)}</span>`
+        : `<a class="lc-nav-item" href="${t.href}">${LC.esc(t.label)}</a>`;
+    }).join('')}
+  </nav>
+  <a class="lc-ksearch" href="cases.html">
+    ${LC.icon('search', 13, '#99a0a8')}
     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">사건, 법령, 판례 검색</span>
-    <span style="margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:10.5px;padding:1px 5px;border:1px solid #e6e3dd;border-radius:4px;background:#fff">⌘K</span>
+    <span class="lc-kbd">⌘K</span>
   </a>
-  <div style="margin-left:auto;flex:none;display:flex;align-items:center;gap:12px">
+  <div class="lc-top-right">
     <div style="display:flex;align-items:center;gap:6px">
-      <span style="font-size:11px;color:#9aa0a5">글자 크기</span>
-      <div style="display:flex;gap:3px">
-        ${['작게','보통','크게'].map(k => `<button data-act="scale" data-key="${k}" style="flex:none;white-space:nowrap;padding:3px 8px;border-radius:7px;border:1px solid ${LC.S.scale === k ? a : '#e6e3dd'};background:${LC.S.scale === k ? '#e6f0f0' : '#fff'};color:${LC.S.scale === k ? a : '#767d83'};font-size:10.5px;cursor:pointer">${k}</button>`).join('')}
+      <span style="font-size:11px;color:var(--ink-4)">글자</span>
+      <div class="lc-seg">
+        ${['작게','보통','크게'].map(k => `<button class="lc-seg-btn${LC.S.scale === k ? ' is-on' : ''}" data-act="scale" data-key="${k}">${k}</button>`).join('')}
       </div>
     </div>
-    <span style="padding:4px 10px;border-radius:999px;background:#e6f0f0;color:${a};font-size:11px;font-weight:500">무료 이용</span>
-    <span style="width:28px;height:28px;border-radius:50%;background:#e8dcc8;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;color:#5a4c36">김</span>
+    ${LC.page && LC.page.rail ? `<button class="lc-outline lc-rail-btn${LC.S.railOpen ? ' is-on' : ''}" data-act="toggleRail">${LC.icon('panel', 13)} ${LC.SOURCES.length ? `근거 ${LC.SOURCES.length}건` : '근거 패널'}</button>` : ''}
   </div>
-</div>`;
-  }
-
-  function tabStrip(){
-    return `
-<div style="flex:none;height:46px;display:flex;align-items:stretch;gap:0;padding:0 30px;background:#fff;border-bottom:1px solid #e6e3dd">
-  ${LC.TABS.map(t => {
-    const on = t.label === LC.page.id;
-    const style = 'flex:none;width:112px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-bottom:2px solid ' +
-      (on ? a : 'transparent') + ';background:transparent;color:' + (on ? '#14171a' : '#9aa0a5') +
-      ';font-size:13px;font-weight:' + (on ? '600' : '400') + ';white-space:nowrap;cursor:pointer;text-decoration:none';
-    return on
-      ? `<span aria-current="page" style="${style}">${LC.esc(t.label)}</span>`
-      : `<a class="lc-tab" href="${t.href}" style="${style}">${LC.esc(t.label)}</a>`;
-  }).join('')}
-</div>`;
+</header>`;
   }
 
   /* ---------- 우측 근거 패널 (여러 페이지가 공유) ---------- */
@@ -141,38 +139,59 @@ window.LC = window.LC || {};
     const kinds = ['전체'].concat([...new Set(LC.SOURCES.map(x => x.kind))]);
     const tab = kinds.includes(o.tab) ? o.tab : '전체';
     const list = LC.SOURCES.filter(x => tab === '전체' || x.kind === tab);
+    const emptyReady = `
+    <div style="flex:1;overflow-y:auto">
+      <div class="lc-rail-empty">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)">${LC.icon('shield', 15, a)} 근거 패널</span>
+          <button class="lc-link" data-act="toggleRail" style="border:0;background:transparent;padding:0;font-size:11px;color:var(--ink-4);cursor:pointer">닫기</button>
+        </div>
+        <div style="font-size:12.5px;line-height:1.65;color:var(--ink-3)">답변에 인용된 법령·판례와 내 문서가 여기에 번호와 함께 표시됩니다.</div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid var(--border-sub);font-size:11.5px;color:var(--ink-3)">
+          <div style="display:flex;align-items:center;gap:6px">${LC.icon('check', 12, '#2e7d47')} 답변 전 조문·사건번호 대조 검증</div>
+          <div style="display:flex;align-items:center;gap:6px">${LC.icon('check', 12, '#2e7d47')} 인용 번호 클릭 시 근거 원문 하이라이트</div>
+          <div style="display:flex;align-items:center;gap:6px">${LC.icon('doc', 12, a)} 내 문서 ${LC.DOCS.length}건 연결됨</div>
+        </div>
+      </div>
+    </div>`;
     return `
-<aside style="min-height:0;width:356px;flex:none;overflow:hidden;background:#fff;border-left:1px solid #e6e3dd;display:flex;flex-direction:column">
+<aside class="lc-rail${LC.S.railOpen ? '' : ' is-closed'}">
   <div style="display:flex;flex-direction:column;height:100%;min-height:0">
     ${list.length ? `
     <div style="flex:none;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
         <span style="font-size:13px;font-weight:600">왜 이렇게 답했나요</span>
-        <span style="font-size:11px;color:#9aa0a5">근거 ${LC.SOURCES.length}건</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:var(--ink-4)">근거 ${LC.SOURCES.length}건</span>
+          <button class="lc-link" data-act="toggleRail" style="border:0;background:transparent;padding:0;font-size:11px;color:var(--ink-4);cursor:pointer">닫기</button>
+        </span>
       </div>
       ${kinds.length > 2 ? `
-      <div style="display:flex;gap:4px;border-bottom:1px solid #f0ede7">
-        ${kinds.map(k => `<button class="lc-tab" data-act="railTab" data-key="${LC.esc(k)}" style="padding:8px 10px;border:0;border-bottom:2px solid ${tab === k ? a : 'transparent'};background:transparent;font-size:12px;font-weight:500;color:${tab === k ? '#14171a' : '#9aa0a5'};cursor:pointer">${LC.esc(k)}</button>`).join('')}
+      <div style="display:flex;gap:4px;border-bottom:1px solid var(--border-sub)">
+        ${kinds.map(k => `<button class="lc-tab" data-act="railTab" data-key="${LC.esc(k)}" style="padding:8px 10px;border:0;border-bottom:2px solid ${tab === k ? a : 'transparent'};background:transparent;font-size:12px;font-weight:500;color:${tab === k ? 'var(--ink)' : 'var(--ink-4)'};cursor:pointer">${LC.esc(k)}</button>`).join('')}
       </div>` : ''}
     </div>
 
     <div id="knowledgeSources" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px">
       ${list.map(s => `
-      <div style="display:flex;flex-direction:column;gap:7px;padding:14px 16px;border-radius:12px;border:1px solid #e6e3dd;background:#fff">
+      <div class="lc-src-card${LC.S.activeSource === s.id ? ' is-active' : ''}" data-source-id="${LC.esc(s.id)}">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <span style="font-size:10px;letter-spacing:.14em;color:#9aa0a5">${LC.esc(s.kind)}</span>
+          <span style="display:flex;align-items:center;gap:6px">
+            <span class="lc-src-num">[${LC.esc(s.id)}]</span>
+            <span style="font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--ink-4)">${LC.esc(s.kind)}</span>
+          </span>
           ${s.score == null ? '' : `<span style="display:flex;align-items:center;gap:7px">
-            ${LC.bar(s.score, 40, 4)}
-            <span style="font-family:ui-monospace,Menlo,monospace;font-size:10px;color:${a}">${LC.pct(s.score)}</span>
+            ${LC.bar(s.score)}
+            <span style="font-family:var(--font-mono);font-size:10.5px;color:${a}">${LC.pct(s.score)}</span>
           </span>`}
         </div>
-        <div style="font-size:13px;font-weight:500;line-height:1.55">${LC.esc(s.title)}</div>
-        <div style="font-size:12px;line-height:1.7;color:#767d83;text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden">${LC.esc(s.quote)}</div>
+        <div style="font-size:var(--fs-sm);font-weight:600;line-height:1.5">${LC.esc(s.title)}</div>
+        <div style="font-size:var(--fs-sm);line-height:1.7;color:var(--ink-3);text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden">${LC.esc(s.quote)}</div>
         <div style="display:flex;gap:10px;padding-top:2px">
-          <button class="lc-link" data-act="viewSource" data-key="${LC.esc(s.id)}" style="background:transparent;border:0;padding:0;font-size:11px;color:${a};cursor:pointer">${s.kind === '내 문서' ? '원문 보기' : '전문 보기'}</button>
+          <button class="lc-link" data-act="viewSource" data-key="${LC.esc(s.id)}" style="background:transparent;border:0;padding:0;font-size:11.5px;font-weight:500;color:${a};cursor:pointer">${s.kind === '내 문서' ? '원문 보기' : '전문 보기'}</button>
         </div>
       </div>`).join('')}
-    </div>` : '<div style="flex:1"></div>'}
+    </div>` : emptyReady}
 
     ${o.footer || ''}
   </div>
@@ -185,25 +204,35 @@ window.LC = window.LC || {};
     const r = LC.S.reader;
     if (!r) return '';
     const body = r.state === 'ready'
-      ? `${LC.esc(r.before)}<mark id="readerCited" style="background:#fdf1c7;color:inherit;padding:2px 0">${LC.esc(r.cited)}</mark>${LC.esc(r.after)}`
-      : `<span style="color:#9aa0a5">${LC.esc(r.state === 'loading' ? '전문을 불러오는 중입니다' : r.error)}</span>`;
+      ? `${LC.esc(r.before)}<mark id="readerCited">${LC.esc(r.cited)}</mark>${LC.esc(r.after)}`
+      : `<span style="color:var(--ink-4)">${LC.esc(r.state === 'loading' ? '전문을 불러오는 중입니다' : r.error)}</span>`;
     return `
-<div data-act="closeReader" style="position:fixed;inset:0;z-index:50;background:rgba(20,23,26,.45);display:flex;align-items:center;justify-content:center">
-  <div data-act="readerBody" role="dialog" aria-modal="true" aria-label="${LC.esc(r.title)}" style="width:min(880px,92vw);height:88vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.28);overflow:hidden">
-    <div style="flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid #e6e3dd">
+<div class="lc-modal-bg" data-act="closeReader">
+  <div class="lc-modal" data-act="readerBody" role="dialog" aria-modal="true" aria-label="${LC.esc(r.title)}">
+    <div style="flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border)">
       <div style="display:flex;flex-direction:column;gap:5px;min-width:0">
-        <span style="font-size:10px;letter-spacing:.14em;color:#9aa0a5">${LC.esc(r.kind)}</span>
-        <span style="font-family:'Noto Serif KR',serif;font-size:16px;font-weight:700;line-height:1.5">${LC.esc(r.title)}</span>
+        <span style="font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--ink-4)">${LC.esc(r.kind)}</span>
+        <span style="font-family:var(--font-serif);font-size:16.5px;font-weight:700;line-height:1.5">${LC.esc(r.title)}</span>
       </div>
       <div style="flex:none;display:flex;align-items:center;gap:14px">
-        ${r.state === 'ready' ? `<button class="lc-link" data-act="readerJump" style="background:transparent;border:0;padding:0;font-size:12px;color:${a};cursor:pointer">인용한 부분으로</button>` : ''}
-        <button class="lc-link" data-act="closeReader" style="background:transparent;border:0;padding:0;font-size:12px;color:#767d83;cursor:pointer">닫기</button>
+        ${r.state === 'ready' ? (r.isOwnDoc ? `<a class="lc-link" href="documents.html" style="font-size:12px;color:${a}">사건 자료 관리</a>` : `<button class="lc-link" data-act="readerJump" style="background:transparent;border:0;padding:0;font-size:12px;color:${a};cursor:pointer">인용한 부분으로</button>`) : ''}
+        <button class="lc-link" data-act="closeReader" style="background:transparent;border:0;padding:0;font-size:12px;color:var(--ink-3);cursor:pointer">닫기</button>
       </div>
     </div>
-    <div id="readerText" style="flex:1;min-height:0;overflow-y:auto;padding:22px 28px 32px;font-family:'Noto Serif KR',serif;font-size:14.5px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere">${body}</div>
-    <div style="flex:none;padding:10px 24px;border-top:1px solid #f0ede7;font-size:11px;color:#9aa0a5">노란색으로 표시한 부분이 답변이 인용한 곳입니다.</div>
+    <div id="readerText">${body}</div>
+    <div style="flex:none;padding:10px 24px;border-top:1px solid var(--border-sub);font-size:11px;color:var(--ink-4)">${r.isOwnDoc ? '올리신 자료에서 답변이 참고한 대목입니다.' : '노란색으로 표시한 부분이 답변이 인용한 곳입니다.'}</div>
   </div>
 </div>`;
+  };
+
+  LC.openSource = function (source) {
+    if (!source) return;
+    if (source.kind === '내 문서') {
+      LC.S.reader = { title: source.title, kind: source.kind, state: 'ready', before: '', cited: source.quote || '', after: '', isOwnDoc: true };
+      LC.render();
+      return;
+    }
+    LC.openReader(source);
   };
 
   LC.openReader = async function (source) {
@@ -232,50 +261,26 @@ ${LC.S.traceOpen ? `
   ${(LC.S.traceLines.length ? LC.S.traceLines : LC.TRACE_FALLBACK).map(l => `<div style="font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.65;color:#767d83">${LC.esc(l)}</div>`).join('')}
 </div>` : ''}`;
 
-  /* ---------- 공통 상호작용 스타일 (인라인으로 못 쓰는 hover/focus만) ---------- */
-  (function injectCss(){
-    if (document.getElementById('lc-css')) return;
-    const st = document.createElement('style');
-    st.id = 'lc-css';
-    st.textContent = `
-      [data-act]{transition:background-color .12s,border-color .12s,color .12s,opacity .12s,box-shadow .12s}
-      button[data-act]:hover,a[data-act]:hover{filter:brightness(.97)}
-      button[data-act]:active{transform:translateY(.5px)}
-      button[data-act]:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid ${a};outline-offset:2px}
-      .lc-card-btn:hover{border-color:${a} !important;box-shadow:0 8px 24px rgba(20,23,26,.06)}
-      .lc-ghost:hover{background:#faf9f6 !important}
-      .lc-link:hover{color:${a} !important;text-decoration:underline}
-      .lc-primary:hover{opacity:.9}
-      .lc-outline:hover{border-color:${a} !important;color:${a} !important}
-      .lc-tab:hover{color:#3d4348 !important}
-      textarea::placeholder,input::placeholder{color:#9aa0a5}
-    `;
-    document.head.appendChild(st);
-  })();
-
   /* ---------- 렌더 ---------- */
 
   LC.render = function () {
-    const z = LC.S.scale === '작게' ? .92 : LC.S.scale === '크게' ? 1.14 : 1;
     const app = document.getElementById('app');
     const keep = (document.getElementById('thread') || {}).scrollTop;
+    const keepSources = (document.getElementById('knowledgeSources') || {}).scrollTop;
     const keepReader = (document.getElementById('readerText') || {}).scrollTop;
 
     app.innerHTML = `
-<div style="--accent:${a};zoom:${z};height:calc(100vh / ${z});overflow:auto">
-<div style="height:100%;min-width:1212px;display:flex;flex-direction:column;background:#f7f5f1;color:#14171a;font-family:'Noto Sans KR',system-ui,sans-serif;overflow:hidden">
+<div class="lc-app" data-scale="${LC.esc(LC.S.scale)}" style="--accent:${a}">
   ${topBar()}
-  <div style="flex:1;min-height:0;display:grid;grid-template-columns:256px minmax(600px,1fr) auto;grid-template-rows:minmax(0,1fr);overflow:auto">
-    <aside style="min-height:0;overflow-y:auto;background:#fff;border-right:1px solid #e6e3dd;padding:16px 12px 22px;display:flex;flex-direction:column;gap:18px">
+  <div class="lc-grid">
+    <aside class="lc-side">
       ${LC.page.side ? LC.page.side() : ''}
     </aside>
-    <main style="min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column">
-      ${tabStrip()}
+    <main class="lc-main">
       ${LC.page.main()}
     </main>
     ${LC.page.rail ? (LC.page.rail() || '') : ''}
   </div>
-</div>
 ${LC.reader()}
 </div>`;
 
@@ -283,6 +288,15 @@ ${LC.reader()}
     if (thread) {
       thread.scrollTop = (LC.pinThread || keep == null) ? thread.scrollHeight : keep;
       LC.pinThread = false;
+    }
+    const sourcesEl = document.getElementById('knowledgeSources');
+    if (sourcesEl) {
+      if (keepSources != null) sourcesEl.scrollTop = keepSources;
+      if (LC.focusSource) {
+        const card = sourcesEl.querySelector('[data-source-id="' + LC.focusSource + '"]');
+        if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        LC.focusSource = null;
+      }
     }
     const readerText = document.getElementById('readerText');
     if (readerText) {
@@ -299,15 +313,14 @@ ${LC.reader()}
   const SHELL_ACTS = {
     scale: k => { LC.S.scale = k; localStorage.setItem('lc.scale', k); },
     toggleTrace: () => { LC.S.traceOpen = !LC.S.traceOpen; },
+    toggleRail: () => { LC.S.railOpen = !LC.S.railOpen; },
     pickMatter: k => { LC.S.activeMatter = Number(k); },
     refreshKb: () => { LC.fetchKnowledgeBaseStatus(); return false; },
     clearKb: () => { LC.clearKnowledgeBase(); return false; },
     print: () => { window.print(); return false; },
     viewSource: k => {
       const s = LC.SOURCES.find(x => x.id === k);
-      if (!s) return false;
-      if (s.kind === '내 문서') { location.href = 'documents.html'; return false; }
-      LC.openReader(s);   // 법령·판례는 읽기 창에서 전문을 보여준다
+      if (s) LC.openSource(s);
       return false;
     },
     closeReader: () => { LC.S.reader = null; },

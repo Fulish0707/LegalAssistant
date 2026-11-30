@@ -174,47 +174,47 @@
     const body = art ? esc(art.text)
       : `<span style="color:#9aa0a5">${law === '불러오는 중' || !law ? '조문을 불러오는 중입니다' : '현행 법령에서 이 조문의 본문을 찾지 못했습니다'}</span>`;
     return `
-    <div style="display:flex;flex-direction:column;gap:9px;padding:18px 20px;border:1px solid #e6e3dd;border-radius:14px;background:#fff">
+    <div class="lc-card">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
         <div style="display:flex;align-items:baseline;gap:8px;min-width:0">
-          <span style="font-family:'Noto Serif KR',serif;font-size:14.5px;font-weight:700">${esc(P.law + ' ' + P.art)}</span>
-          ${art && art.title ? `<span style="font-size:12px;color:#767d83">(${esc(art.title)})</span>` : ''}
+          <span style="font-family:var(--font-serif);font-size:15px;font-weight:700">${esc(P.law + ' ' + P.art)}</span>
+          ${art && art.title ? `<span style="font-size:12px;color:var(--ink-3)">(${esc(art.title)})</span>` : ''}
         </div>
-        ${art ? `<button class="lc-link" data-act="viewLaw" data-key="${esc(art.chunk_id)}" style="flex:none;background:transparent;border:0;padding:0;font-size:11.5px;color:${a};cursor:pointer">법령 전문 보기</button>` : ''}
+        ${art ? `<button class="lc-link" data-act="viewLaw" data-key="${esc(art.chunk_id)}" style="flex:none;background:transparent;border:0;padding:0;font-size:11.5px;font-weight:500;color:${a};cursor:pointer">법령 전문 보기</button>` : ''}
       </div>
-      <div style="font-family:'Noto Serif KR',serif;font-size:13.5px;line-height:1.95;text-wrap:pretty;white-space:pre-wrap;max-height:36vh;overflow-y:auto">${body}</div>
-      ${art ? `<div style="font-size:11px;color:#9aa0a5">현행 법령의 조문입니다. 판결 당시의 조문과 다를 수 있습니다.</div>` : ''}
+      <div style="font-family:var(--font-serif);font-size:var(--fs-body);line-height:1.95;text-wrap:pretty;white-space:pre-wrap;max-height:36vh;overflow-y:auto">${body}</div>
+      ${art ? `<div style="font-size:11px;color:var(--ink-4)">현행 법령의 조문입니다. 판결 당시의 조문과 다를 수 있습니다.</div>` : ''}
     </div>`;
   }
 
   function caseCards(list){
-    if (P.caseState === '검색 중') return `<div style="padding:40px;border:1px dashed #ddd9d1;border-radius:14px;font-size:13px;color:#767d83;text-align:center"><span style="animation:lpb 1s infinite">●</span> 판례를 검색하고 있습니다</div>`;
-    if (!list.length) return `<div style="padding:40px;border:1px dashed #ddd9d1;border-radius:14px;font-size:13px;line-height:1.8;color:#767d83;text-align:center">${
+    if (P.caseState === '검색 중') return `<div style="padding:44px;border:1px dashed var(--border);border-radius:14px;background:var(--surface);font-size:13px;color:var(--ink-3);text-align:center"><span style="color:${a};animation:lpb 1s infinite">●</span> 판례를 검색하고 있습니다</div>`;
+    if (!list.length) return `<div style="padding:44px;border:1px dashed var(--border);border-radius:14px;background:var(--surface);font-size:13px;line-height:1.8;color:var(--ink-3);text-align:center">${
       P.caseState === '검색 실패' ? '판례를 검색하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       : P.searched ? '검색어에 맞는 판례를 찾지 못했습니다.'
       : '위 검색창에 사건 내용을 입력하세요. 결과가 나오면 왼쪽에서 조문으로 좁힐 수 있습니다.'}</div>`;
     return list.map(c => `
-      <div style="display:flex;flex-direction:column;gap:9px;padding:18px 20px;border:1px solid #e6e3dd;border-radius:14px;background:#fff">
+      <div class="lc-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:14px">
-          <span style="font-family:'Noto Serif KR',serif;font-size:15px;font-weight:600">${esc(c.title)}</span>
+          <span style="font-family:var(--font-serif);font-size:15.5px;font-weight:700">${esc(c.title)}</span>
           ${c.score == null ? '' : `<span style="display:flex;align-items:center;gap:8px;flex:none">
-            ${LC.bar(c.score, 52, 5)}
-            <span style="font-family:ui-monospace,Menlo,monospace;font-size:11px;color:${a}">${LC.pct(c.score)}</span>
+            ${LC.bar(c.score)}
+            <span style="font-family:var(--font-mono);font-size:11px;color:${a}">${LC.pct(c.score)}</span>
           </span>`}
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:#9aa0a5">${[c.subject, c.date, c.kind].filter(Boolean).map(esc).join('<span>·</span>')}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-4)">${[c.subject, c.date, c.kind].filter(Boolean).map(esc).join('<span>·</span>')}</div>
         ${c.statutes.length ? `
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${c.statutes.slice(0, 8).map(s => {
             const on = s.law === P.law && (!P.art || s.article === P.art) && (!P.para || s.paragraph === P.para);
-            return `<span style="padding:3px 9px;border-radius:7px;background:${on ? '#e6f0f0' : '#faf9f6'};border:1px solid ${on ? '#c9dede' : '#eeeae2'};font-size:10.5px;color:${on ? a : '#767d83'}">${esc([s.law, s.article, s.paragraph].filter(Boolean).join(' '))}</span>`;
+            return `<span class="lc-chip-tag${on ? ' is-on' : ''}">${esc([s.law, s.article, s.paragraph].filter(Boolean).join(' '))}</span>`;
           }).join('')}
-          ${c.statutes.length > 8 ? `<span style="padding:3px 2px;font-size:10.5px;color:#9aa0a5">외 ${c.statutes.length - 8}개</span>` : ''}
+          ${c.statutes.length > 8 ? `<span style="padding:3px 2px;font-size:10.5px;color:var(--ink-4)">외 ${c.statutes.length - 8}개</span>` : ''}
         </div>` : ''}
-        <div style="font-size:13px;line-height:1.75;color:#3d4348;text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(c.quote)}</div>
-        <div style="display:flex;gap:14px">
-          <button class="lc-link" data-act="viewCase" data-key="${esc(c.chunk_id)}" style="background:transparent;border:0;padding:0;font-size:11.5px;color:${a};cursor:pointer">전문 보기</button>
-          <a class="lc-link" href="chatbot.html?ask=${encodeURIComponent(c.title)}&case=${encodeURIComponent(c.chunk_id)}" style="font-size:11.5px;color:${a}">이 판례로 상담 이어가기</a>
+        <div style="font-size:var(--fs-sm);line-height:1.75;color:var(--ink-2);text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">${esc(c.quote)}</div>
+        <div style="display:flex;gap:14px;padding-top:2px">
+          <button class="lc-link" data-act="viewCase" data-key="${esc(c.chunk_id)}" style="background:transparent;border:0;padding:0;font-size:12px;font-weight:500;color:${a};cursor:pointer">전문 보기</button>
+          <a class="lc-link" href="chatbot.html?ask=${encodeURIComponent(c.title)}&case=${encodeURIComponent(c.chunk_id)}" style="font-size:12px;font-weight:500;color:${a}">이 판례로 상담 이어가기</a>
         </div>
       </div>`).join('');
   }
@@ -225,24 +225,24 @@
     const crumbs = [[P.law, 'law'], [P.art, 'article'], [P.para, 'paragraph']].filter(c => c[0]);
 
     return `
-<div id="caseScroll" style="flex:1;min-height:0;overflow-y:auto;padding:24px 30px 30px">
-  <div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+<div id="caseScroll" style="flex:1;min-height:0;overflow-y:auto;padding:24px 28px 32px">
+  <div class="lc-page-wrap">
     ${LC.pageHeader('판례 검색', '사건 내용을 문장으로 입력해 판례를 찾습니다. 결과가 나오면 왼쪽에서 판례가 인용한 법령 → 조 → 항으로 좁힐 수 있습니다.')}
 
     ${crumbs.length ? `
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       ${crumbs.map((c, i) => `
       <div style="display:flex;align-items:center;gap:8px">
-        <button class="lc-outline" data-act="crumb" data-key="${c[1]}" style="padding:4px 10px;border:1px solid #e6e3dd;border-radius:999px;background:#fff;font-size:11.5px;color:#3d4348;cursor:pointer">${esc(c[0])}</button>
-        <span style="font-size:11px;color:#9aa0a5">${i < crumbs.length - 1 ? '›' : ''}</span>
+        <button class="lc-outline" data-act="crumb" data-key="${c[1]}" style="padding:4px 10px;border:1px solid var(--border);border-radius:999px;background:#fff;font-size:11.5px;color:var(--ink-2);cursor:pointer">${esc(c[0])}</button>
+        <span style="font-size:11px;color:var(--ink-4)">${i < crumbs.length - 1 ? '›' : ''}</span>
       </div>`).join('')}
     </div>` : ''}
 
-    <div style="display:flex;gap:10px;padding:11px 14px;border:1px solid #e6e3dd;border-radius:12px;background:#fff">
-      ${LC.icon('search', 15, '#9aa0a5')}
-      <input id="caseQuery" value="${esc(P.query)}" placeholder="예: 임대차 보증금 반환 지연" style="flex:1;min-width:0;border:0;background:transparent;font-size:13.5px;color:#14171a;outline:none">
-      ${q ? `<button class="lc-link" data-act="clearQuery" style="flex:none;border:0;background:transparent;font-size:11.5px;color:#9aa0a5;cursor:pointer">지우기</button>` : ''}
-      <button class="lc-primary" data-act="search" style="flex:none;padding:8px 16px;border:0;border-radius:9px;background:${a};color:#fff;font-size:12.5px;cursor:pointer">검색</button>
+    <div class="lc-searchbar">
+      ${LC.icon('search', 16, '#99a0a8')}
+      <input id="caseQuery" value="${esc(P.query)}" placeholder="예: 임대차 보증금 반환 지연" style="flex:1;min-width:0;border:0;background:transparent;font-size:var(--fs-body);color:var(--ink);outline:none">
+      ${q ? `<button class="lc-link" data-act="clearQuery" style="flex:none;border:0;background:transparent;font-size:11.5px;color:var(--ink-4);cursor:pointer">지우기</button>` : ''}
+      <button class="lc-primary" data-act="search" style="flex:none;padding:8px 18px;border:0;border-radius:9px;background:${a};color:#fff;font-size:12.5px;font-weight:600;cursor:pointer">검색</button>
     </div>
 
     ${articleCard()}
