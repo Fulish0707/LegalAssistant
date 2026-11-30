@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import queue
@@ -57,10 +58,11 @@ def health(request: Request) -> HealthResponse:
     )
 
 
-async def _run(request, operation):
+async def _run(request, operation, *, serialized: bool = True):
     # A cancelled HTTP request does not release a slot while its worker is still running.
     def guarded():
-        with request.app.state.security.work():
+        guard = request.app.state.security.work() if serialized else contextlib.nullcontext()
+        with guard:
             try:
                 return operation()
             except HTTPException:
@@ -74,23 +76,29 @@ async def _run(request, operation):
 @router.post("/v1/search", response_model=SearchResponse)
 async def search(body: SearchRequest, request: Request, owner: str = Depends(workspace)) -> SearchResponse:
     check_egress(request.app.state.settings)
-    # The getters wait on a lock while the retriever is built (~10 s at start); off the event loop.
-    retriever = await run_in_threadpool(request.app.state.get_retriever)
-    hits = await run_in_threadpool(retriever.retrieve, body.query, body.k, body.filters)
-    labels = await run_in_threadpool(document_labels, hits, _stores(retriever))
-    return SearchResponse(hits=hits, labels=labels)
+
+    def run():
+        # The getter waits on a lock while the retriever is built (~10 s at start); off the event loop.
+        retriever = request.app.state.get_retriever()
+        hits = retriever.retrieve(body.query, body.k, body.filters)
+        return SearchResponse(hits=hits, labels=document_labels(hits, _stores(retriever)))
+
+    return await _run(request, run, serialized=False)
 
 
 @router.get("/v1/document", response_model=DocumentResponse)
 async def document(request: Request, chunk_id: str = Query(min_length=1, max_length=512),
                    owner: str = Depends(workspace)) -> DocumentResponse:
     """The whole document that holds one chunk, for reading a source an answer cited."""
-    stores = list(_stores(await run_in_threadpool(request.app.state.get_retriever)).values())
-    found = await run_in_threadpool(find_document, stores, chunk_id)
-    if found is None:
-        raise HTTPException(status_code=404, detail="No indexed document holds this chunk.")
-    chunk, text, start, end = found
-    return DocumentResponse(document_id=chunk.document_id, text=text, cited_start=start, cited_end=end)
+    def run():
+        stores = list(_stores(request.app.state.get_retriever()).values())
+        found = find_document(stores, chunk_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="No indexed document holds this chunk.")
+        chunk, text, start, end = found
+        return DocumentResponse(document_id=chunk.document_id, text=text, cited_start=start, cited_end=end)
+
+    return await _run(request, run, serialized=False)
 
 
 def _cases(state, query: str, k: int) -> CasesResponse:
@@ -108,17 +116,21 @@ def _cases(state, query: str, k: int) -> CasesResponse:
 @router.post("/v1/cases", response_model=CasesResponse)
 async def cases(body: CasesRequest, request: Request, owner: str = Depends(workspace)) -> CasesResponse:
     """Cases closest to the query, each with the statute articles its text cites."""
-    return await run_in_threadpool(_cases, request.app.state, body.query, body.k)
+    check_egress(request.app.state.settings)
+    return await _run(request, lambda: _cases(request.app.state, body.query, body.k), serialized=False)
 
 
 @router.get("/v1/law", response_model=LawResponse)
 async def law(request: Request, name: str = Query(min_length=1, max_length=200),
               owner: str = Depends(workspace)) -> LawResponse:
     """One law's articles in order, each with its heading and full text."""
-    store = (await run_in_threadpool(_laws, request.app.state)).get(name)
-    if store is None:
-        raise HTTPException(status_code=404, detail="No indexed law has this name.")
-    return LawResponse(name=name, articles=articles(await run_in_threadpool(store.law_chunks, name)))
+    def run():
+        store = _laws(request.app.state).get(name)
+        if store is None:
+            raise HTTPException(status_code=404, detail="No indexed law has this name.")
+        return LawResponse(name=name, articles=articles(store.law_chunks(name)))
+
+    return await _run(request, run, serialized=False)
 
 
 def _check_chat(body: ChatRequest, settings) -> None:

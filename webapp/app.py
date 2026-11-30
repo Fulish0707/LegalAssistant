@@ -714,7 +714,6 @@ def _normal_chat_stream(data, cancel_on_disconnect=False):
     if inserted.rowcount != 1:
         get_db().rollback()
         return jsonify({"error": "duplicate_request"}), 409
-    session.pop("pilot_turn", None)
     add_chat_message_to_db(user_id, "user", user_input, _conversation())
     return Response(stream_with_context(_generate_legal_response_stream(user_input, cancel_on_disconnect=cancel_on_disconnect)),
                     mimetype='text/event-stream', headers={"X-Accel-Buffering": "no"})

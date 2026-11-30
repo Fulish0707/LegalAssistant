@@ -106,10 +106,22 @@ def test_remote_models_are_refused_unless_allowed(indexed):
     remote = secured(settings.model_copy(update={"llm": settings.llm.model_copy(update={"base_url": "https://models.example"})}))
     client = TestClient(create_app(settings=remote, retriever=retriever), headers=auth())
     assert client.post("/v1/search", json={"query": "보증금", "k": 1}).status_code == 503
+    assert client.post("/v1/cases", json={"query": "보증금", "k": 1}).status_code == 503
     plain_http = secured(settings.model_copy(update={"llm": settings.llm.model_copy(update={"base_url": "http://models.example"})}),
                          allow_external_models=True)
     client = TestClient(create_app(settings=plain_http, retriever=retriever), headers=auth())
     assert client.post("/v1/search", json={"query": "보증금", "k": 1}).json() == {"detail": "model_tls_required"}
+
+
+def test_read_routes_mask_internal_errors(indexed, monkeypatch):
+    settings, _, retriever = indexed
+    monkeypatch.setattr(retriever, "retrieve", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("secret_internal_detail")))
+    client = TestClient(create_app(settings=secured(settings), retriever=retriever), headers=auth(),
+                        raise_server_exceptions=False)
+    for path in ("/v1/search", "/v1/cases"):
+        response = client.post(path, json={"query": "보증금", "k": 1})
+        assert response.status_code == 500
+        assert response.json() == {"detail": "service_processing_failed"}
 
 
 def _owners(client, *workspaces):
