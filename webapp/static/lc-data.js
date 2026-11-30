@@ -3,7 +3,7 @@
 
 window.LC = window.LC || {};
 
-LC.ACCENT = '#1f4b7a';
+LC.ACCENT = '#183d66';
 
 LC.SOURCES = []; /* 최근 답변의 실제 검색 근거 — /chat final_response.sources 로 채워짐 (lc-chat.js) */
 

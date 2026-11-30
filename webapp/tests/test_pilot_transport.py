@@ -1,10 +1,23 @@
 """Opt-in pilot transport and bounded rendering; no live model or retrieval."""
 import json
+import os
 import unittest
 from unittest import mock
 import httpx
 import legal_backend
+from tests.support import chat, events as sse_events
 from tests.test_chat_streaming import ChatStreamBase
+from tests.test_legal_backend import SERVICE_TOKEN, WORKSPACE
+
+_service_env = mock.patch.dict("os.environ", {"LEGAL_RAG__API__SERVICE_TOKEN": SERVICE_TOKEN})
+
+
+def setUpModule():
+    _service_env.start()
+
+
+def tearDownModule():
+    _service_env.stop()
 
 
 WITHHELD = {"kind": "withheld", "withheld": {
@@ -34,8 +47,8 @@ class PilotRenderingTests(unittest.TestCase):
             return httpx.Response(200, text=json.dumps({"type": "response", "body": WITHHELD}) + "\n")
         scope = {"profile": "lease_review_v1", "matter_id": "fictional-lease-1", "issue_id": "rent-deduction"}
         with httpx.Client(transport=httpx.MockTransport(handler)) as client, mock.patch.object(legal_backend.httpx, "stream", client.stream):
-            list(legal_backend.ask("http://legal", "q", "c", request_id="ignored"))
-            list(legal_backend.ask("http://legal", "q", "c", policy_scope=scope, request_id="r1"))
+            list(legal_backend.ask("http://127.0.0.1:8000", "q", "c", workspace=WORKSPACE, request_id="ignored"))
+            list(legal_backend.ask("http://127.0.0.1:8000", "q", "c", workspace=WORKSPACE, policy_scope=scope, request_id="r1"))
         self.assertNotIn("request_id", sent[0])
         self.assertNotIn("policy_scope", sent[0])
         self.assertEqual(sent[1]["policy_scope"], scope)
@@ -43,24 +56,34 @@ class PilotRenderingTests(unittest.TestCase):
 
 
 class PilotWebTests(ChatStreamBase):
+    def post_pilot(self, payload, backend=None, url="http://legal:8000"):
+        ask = backend if isinstance(backend, mock.Mock) else mock.Mock(
+            side_effect=backend if isinstance(backend, Exception) else None,
+            return_value=[{"type": "response", "body": WITHHELD if backend is None else backend}],
+        )
+        self.ask = ask
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": url}), \
+                mock.patch.object(self.app_module.legal_backend, "ask", ask):
+            response = self.client.post("/chat", json={"pilot": True, **payload}, buffered=True)
+        return response, sse_events(response)
+
     def test_default_post_does_not_opt_in_even_with_uploaded_documents(self):
         self.as_browser("pilot-default")
-        self.assertEqual(self.client.post("/chat", json={"message": "계약 검토"}).status_code, 200)
         with mock.patch.object(self.app_module, "_case_documents", return_value=[{"name": "실제 계약", "text": "실제 자료"}]):
             self.collect(WITHHELD, query="message=계약 검토")
         self.assertNotIn("policy_scope", self.ask.call_args.kwargs)
 
     def test_opt_in_replaces_uploads_and_keeps_request_identity_on_retry(self):
         self.as_browser("pilot-explicit")
-        response = self.client.post("/chat", json={"message": "이 특약 설명", "pilot": True,
-            "issue_id": "clause-explanation", "request_id": "pilot-r1"})
-        self.assertEqual(response.status_code, 200)
+        payload = {"message": "이 특약 설명", "issue_id": "clause-explanation", "request_id": "pilot-r1"}
         with mock.patch.object(self.app_module, "_case_documents", side_effect=AssertionError("must not use uploads")):
-            events = self.collect(WITHHELD, query="message=이 특약 설명&request_id=pilot-r1")
+            response, events = self.post_pilot(payload, WITHHELD)
             first = self.ask.call_args
-            self.collect(WITHHELD, query="message=이 특약 설명&request_id=pilot-r1")
+            replay_resp, replay_events = self.post_pilot(payload, WITHHELD)
+        self.assertEqual((response.status_code, replay_resp.status_code), (200, 200))
         self.assertEqual(first.kwargs["request_id"], "pilot-r1")
         self.ask.assert_not_called()
+        self.assertEqual(replay_events[0]["type"], "final_response")
         self.assertEqual(first.kwargs["policy_scope"], {"profile": "lease_review_v1", "matter_id": "fictional-lease-1", "issue_id": "clause-explanation"})
         self.assertIn("가상 주택 임대차계약", first.args[3][0]["text"])
         self.assertEqual(first.kwargs["pinned"], ())
@@ -82,29 +105,31 @@ class PilotWebTests(ChatStreamBase):
 
     def test_pilot_identity_cannot_be_activated_by_get_or_a_different_consultation(self):
         self.as_browser("pilot-get")
-        self.assertEqual(self.client.get("/chat?message=q&request_id=unknown").status_code, 409)
-        self.client.post("/chat", json={"message": "q", "pilot": True, "issue_id": "rent-deduction", "request_id": "r1"})
+        self.assertEqual(self.client.get("/chat?message=q&request_id=unknown").status_code, 405)
+        self.post_pilot({"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
         with self.client.session_transaction() as stored:
-            self.assertNotIn("text", stored["pilot_turn"])
             stored["conversation_epoch"] = 99
-        self.assertEqual(self.client.get("/chat?message=q&request_id=r1").status_code, 409)
+        second_resp, _ = self.post_pilot({"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
+        self.assertEqual(second_resp.status_code, 200)
+        # Separate consultation key means r1 does not collide across consultations.
+        self.ask.assert_called_once()
 
     def test_default_post_clears_previous_pilot_activation(self):
         self.as_browser("pilot-clear")
-        self.client.post("/chat", json={"message": "q", "pilot": True, "issue_id": "rent-deduction", "request_id": "r1"})
-        self.client.post("/chat", json={"message": "일반 질문"})
-        with self.client.session_transaction() as stored:
-            self.assertNotIn("pilot_turn", stored)
-        self.assertEqual(self.client.get("/chat?message=q&request_id=r1").status_code, 409)
-
+        self.post_pilot({"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
+                mock.patch.object(self.app_module.legal_backend, "ask",
+                                  mock.Mock(return_value=[{"type": "response", "body": {"kind": "rejected"}}])) as ask:
+            resp = chat(self.client, "일반 질문")
+            sse_events(resp)
+        self.assertNotIn("policy_scope", ask.call_args.kwargs)
 
     def test_retry_does_not_charge_quota_call_backend_or_store_reply_twice(self):
         self.as_browser("pilot-retry-once")
-        self.client.post("/chat", json={"message": "q", "pilot": True,
-            "issue_id": "rent-deduction", "request_id": "r1"})
+        payload = {"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}
         with mock.patch.object(self.app_module, "reserve_ai_request", wraps=self.app_module.reserve_ai_request) as quota:
-            first = self.collect(WITHHELD, query="message=q&request_id=r1")
-            second = self.collect(WITHHELD, query="message=q&request_id=r1")
+            _, first = self.post_pilot(payload, WITHHELD)
+            _, second = self.post_pilot(payload, WITHHELD)
             self.assertEqual(quota.call_count, 1)
             self.ask.assert_not_called()
         self.assertEqual(self.final(first), self.final(second))
@@ -113,56 +138,56 @@ class PilotWebTests(ChatStreamBase):
                 "SELECT role FROM chat_history WHERE user_id=? ORDER BY id", ("pilot-retry-once",)).fetchall()
         self.assertEqual([row["role"] for row in rows], ["user", "assistant"])
 
-    def test_changed_get_message_is_rejected_before_backend(self):
+    def test_changed_post_message_is_rejected_before_backend(self):
         self.as_browser("pilot-bound-message")
-        self.client.post("/chat", json={"message": "original", "pilot": True,
-            "issue_id": "rent-deduction", "request_id": "r1"})
-        response = self.client.get("/chat?message=altered&request_id=r1")
+        self.post_pilot({"message": "original", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
+        response, _ = self.post_pilot({"message": "altered", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
         self.assertEqual(response.status_code, 409)
+        self.ask.assert_not_called()
 
     def test_duplicate_post_does_not_store_user_twice(self):
         self.as_browser("pilot-post-once")
         payload = {"message": "q", "pilot": True, "issue_id": "rent-deduction", "request_id": "r1"}
-        self.assertEqual(self.client.post("/chat", json=payload).status_code, 200)
-        self.assertEqual(self.client.post("/chat", json=payload).status_code, 200)
-        self.assertEqual(self.client.post("/chat", json={**payload, "message": "changed"}).status_code, 409)
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
+                mock.patch.object(self.app_module.legal_backend, "ask",
+                                  mock.Mock(return_value=[{"type": "response", "body": WITHHELD}])):
+            self.assertEqual(self.client.post("/chat", json=payload, buffered=True).status_code, 200)
+        self.assertEqual(self.client.post("/chat", json=payload, buffered=True).status_code, 200)
+        self.assertEqual(self.client.post("/chat", json={**payload, "message": "changed"}, buffered=True).status_code, 409)
         with self.app_module.app.test_request_context():
             rows = self.app_module.get_chat_history_from_db("pilot-post-once", 0)
-        self.assertEqual([row["role"] for row in rows], ["user"])
-
+        self.assertEqual([row["role"] for row in rows], ["user", "assistant"])
 
     def test_disconnect_finishes_once_and_retry_replays_saved_result(self):
         self.as_browser("pilot-disconnect")
-        self.client.post("/chat", json={"message": "q", "pilot": True,
-            "issue_id": "rent-deduction", "request_id": "r1"})
+        payload = {"message": "q", "pilot": True, "issue_id": "rent-deduction", "request_id": "r1"}
         backend = mock.Mock(return_value=[{"type": "response", "body": WITHHELD}])
-        with mock.patch.dict("os.environ", {"LEGAL_RAG_URL": "http://legal"}), \
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
                 mock.patch.object(self.app_module.legal_backend, "ask", backend):
-            response = self.client.get("/chat?message=q&request_id=r1", buffered=False)
+            response = self.client.post("/chat", json=payload, buffered=False)
             next(iter(response.response))
             response.close()
         self.assertEqual(backend.call_count, 1)
-        replay = self.collect(WITHHELD, query="message=q&request_id=r1")
+        _, replay = self.post_pilot({"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
         self.ask.assert_not_called()
         self.assertIn("결론을 보류합니다", self.final(replay)["chat_response"])
 
     def test_running_request_does_not_call_backend_again(self):
         self.as_browser("pilot-running")
-        self.client.post("/chat", json={"message": "q", "pilot": True,
-            "issue_id": "rent-deduction", "request_id": "r1"})
-        with self.client.session_transaction() as stored:
-            key = stored["pilot_turn"]["key"]
         with self.app_module.app.app_context():
-            self.app_module.pilot_requests.claim(self.app_module.get_db(), "pilot-running", key, "r1")
-        events = self.collect(WITHHELD, query="message=q&request_id=r1")
+            db = self.app_module.get_db()
+            with self.client.session_transaction() as stored:
+                case_key = f"{self.app_module.SERVER_START}-{stored.get('conversation_epoch', 0)}"
+            self.app_module.pilot_requests.submit(db, "pilot-running", case_key, "r1", "q", "rent-deduction", 0)
+            self.app_module.pilot_requests.claim(db, "pilot-running", case_key, "r1")
+        _, events = self.post_pilot({"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}, WITHHELD)
         self.ask.assert_not_called()
         self.assertEqual(events[0]["error"], "policy_request_in_progress")
 
     def test_failed_web_request_is_cached_not_reexecuted(self):
         self.as_browser("pilot-error-cache")
-        self.client.post("/chat", json={"message": "q", "pilot": True,
-            "issue_id": "rent-deduction", "request_id": "r1"})
-        first = self.collect(legal_backend.LegalBackendUnavailable("test error"), query="message=q&request_id=r1")
-        second = self.collect(WITHHELD, query="message=q&request_id=r1")
+        payload = {"message": "q", "issue_id": "rent-deduction", "request_id": "r1"}
+        _, first = self.post_pilot(payload, legal_backend.LegalBackendUnavailable("test error"))
+        _, second = self.post_pilot(payload, WITHHELD)
         self.ask.assert_not_called()
         self.assertEqual([e for e in first if e["type"] == "error"], [e for e in second if e["type"] == "error"])

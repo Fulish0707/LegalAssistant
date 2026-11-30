@@ -37,20 +37,28 @@ def test_scope_is_explicit_frozen_and_requires_request_identity():
         PolicyScope(matter_id="x", issue_id="unknown")
 
 
+def _pilot_client(get_orchestrator):
+    from fastapi.testclient import TestClient
+    from legal_rag.api import create_app
+    from legal_rag.config import load_settings
+    from tests.legal_rag.integration.test_api import auth, secured
+
+    settings = secured(load_settings(profile="default", overrides={"embedding": {"backend": "fake"}, "llm": {"backend": "fake"}}))
+    app = create_app(settings=settings)
+    app.state.get_orchestrator = get_orchestrator
+    return TestClient(app, headers=auth(), raise_server_exceptions=False)
+
+
 @pytest.mark.parametrize("endpoint", ["/v1/chat", "/v1/chat/stream"])
 def test_api_forwards_scope_only_when_opted_in(endpoint):
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-    from legal_rag.api.routes import router
     from types import SimpleNamespace
+    from legal_rag.rag.conversation import InMemoryConversationStore
     calls = []
     def handle(message, **kwargs):
         calls.append(kwargs)
         return ChatResponse(kind="rejected", conversation_id="c", reason="test")
-    app = FastAPI()
-    app.include_router(router)
-    app.state.get_orchestrator = lambda: SimpleNamespace(handle=handle)
-    client = TestClient(app)
+    store = InMemoryConversationStore()
+    client = _pilot_client(lambda: SimpleNamespace(handle=handle, store=store))
     assert client.post(endpoint, json={"message": "q"}).status_code == 200
     assert "policy_scope" not in calls[-1] and "request_id" not in calls[-1]
     scope = {"matter_id": "fictional-lease-1", "issue_id": "rent-deduction"}
@@ -63,17 +71,14 @@ def test_api_forwards_scope_only_when_opted_in(endpoint):
 @pytest.mark.parametrize("before_handle", [False, True])
 @pytest.mark.parametrize("endpoint", ["/v1/chat", "/v1/chat/stream"])
 def test_api_policy_conflicts_are_safe(endpoint, before_handle):
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-    from legal_rag.api.routes import router
+    from legal_rag.rag.conversation import InMemoryConversationStore
     from legal_rag.rag.policy_state import RequestConflict
     from types import SimpleNamespace
     def fail(*args, **kwargs):
         raise RequestConflict("secret raw facts")
-    app = FastAPI()
-    app.include_router(router)
-    app.state.get_orchestrator = fail if before_handle else lambda: SimpleNamespace(handle=fail)
-    response = TestClient(app, raise_server_exceptions=False).post(endpoint, json={"message": "q"})
+    store = InMemoryConversationStore()
+    client = _pilot_client(fail if before_handle else lambda: SimpleNamespace(handle=fail, store=store))
+    response = client.post(endpoint, json={"message": "q"})
     assert "secret raw facts" not in response.text
     if endpoint.endswith("/stream") and not before_handle:
         assert response.status_code == 200

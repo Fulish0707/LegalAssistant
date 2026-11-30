@@ -195,71 +195,15 @@ class Orchestrator:
         trace.evidence_ids = [item.chunk_id for item in bundle.items]
 
         if policy_scope is not None:
-            from .action_policy import decide
-            from .sufficiency import SufficiencyAssessor
-            from legal_rag.schemas.trace import PostRetrievalDecision
-            assert request_id is not None  # checked before claiming the pilot request
-            state_store = self._policy_state()
-            # Two assessments at most: first evidence, then one research result.
-            for revision in range(2):
-                announce("assess")
-                with recorder.stage(f"assess[{revision}]"):
-                    assessed = SufficiencyAssessor(
-                        self.generator.model, document_text=getattr(self.retriever, "document_text", None),
-                    ).assess(
-                        message, history, user_documents, bundle,
-                        issue_id=policy_scope.issue_id, matter_id=policy_scope.matter_id,
-                        mask_case_figures=self.generator.mask_case_figures,
-                    )
-                policy_input = assessed.policy_input.model_copy(update={
-                    "clarification_used": state_store.clarification_used(conversation_id, policy_scope.matter_id, policy_scope.issue_id),
-                    "research_used": state_store.research_used(conversation_id, request_id),
-                })
-                decision = decide(policy_input)
-                if decision.action == "clarify" and not state_store.reserve_clarification(
-                    conversation_id, policy_scope.matter_id, policy_scope.issue_id,
-                ):
-                    decision = decide(policy_input.model_copy(update={"clarification_used": True}))
-                if decision.action == "research" and not state_store.reserve_research(conversation_id, request_id):
-                    decision = decide(policy_input.model_copy(update={"research_used": True}))
-                trace.post_retrieval.append(PostRetrievalDecision(
-                    action=decision.action, reason=decision.reason, bundle_revision=revision,
-                    evidence_ids=[item.chunk_id for item in bundle.items], support_roles=assessed.support_roles,
-                ))
-                if decision.action == "clarify":
-                    recorder.finish(policy_action="clarify")
-                    self._remember(history_id, decision.question, [])
-                    return ChatResponse(kind="clarification", conversation_id=conversation_id,
-                                        questions=[decision.question], evidence=bundle, trace=trace)
-                if decision.action == "withhold":
-                    return self._withhold_response(decision, assessed, bundle, recorder, conversation_id, history_id)
-                if decision.action == "answer":
-                    break
-                unmet = set(decision.unresolved_keys)
-                search_intent = " ".join(item.proposition for item in assessed.assessment.evidence if item.key in unmet)
-                research_query = question + "\n" + search_intent
-                announce("research")
-                with recorder.stage("research"):
-                    if isinstance(self.retriever, HybridRetriever):
-                        extra_hits = self.retriever.retrieve_many([research_query], k, filters, rerank_query=question)
-                    else:
-                        extra_hits = self.retriever.retrieve(research_query, k, filters)
-                    # New evidence gets priority after pinned passages; keep old unique sources.
-                    seen = set()
-                    merged = []
-                    for hit in [*(hit for hit in hits if hit.retriever == "pinned"), *extra_hits, *hits]:
-                        key = (hit.chunk.metadata.corpus_version, hit.chunk.id)
-                        if key not in seen:
-                            seen.add(key)
-                            merged.append(hit)
-                    hits = merged[:k]
-                    bundle = self.context_builder.build(hits)
-                    trace.search_queries.append(research_query)
-                    trace.evidence_ids = [item.chunk_id for item in bundle.items]
-            else:
-                raise RuntimeError("Policy exhausted its bounded decision loop without a terminal action")
+            early_response, bundle, unconfirmed = self._run_policy_loop(
+                message=message, question=question, history=history, user_documents=user_documents,
+                hits=hits, bundle=bundle, k=k, filters=filters, policy_scope=policy_scope,
+                request_id=request_id, conversation_id=conversation_id, history_id=history_id,
+                recorder=recorder, announce=announce,
+            )
+            if early_response is not None:
+                return early_response
             open_questions = []
-            unconfirmed = _unconfirmed_case_sources(bundle, assessed.support_roles)
         else:
             unconfirmed = []
 
@@ -300,6 +244,78 @@ class Orchestrator:
         self._remember(history_id, f"{answer.summary}\n{answer.analysis}".strip(), trace.evidence_ids)
         return ChatResponse(kind="answer", conversation_id=conversation_id, answer=answer, evidence=bundle, verification=report,
                             prior_refs=prior_refs, trace=trace, suppress_followup_questions=policy_scope is not None)
+
+    def _run_policy_loop(
+        self, *, message, question, history, user_documents, hits, bundle, k, filters,
+        policy_scope, request_id, conversation_id, history_id, recorder, announce,
+    ):
+        """Run the opt-in post-retrieval sufficiency/research loop; return `(early_response, bundle, unconfirmed)`."""
+        from .action_policy import decide
+        from .sufficiency import SufficiencyAssessor
+        from legal_rag.schemas.trace import PostRetrievalDecision
+
+        assert request_id is not None  # checked before claiming the pilot request
+        trace = recorder.trace
+        state_store = self._policy_state()
+        # Two assessments at most: first evidence, then one research result.
+        for revision in range(2):
+            announce("assess")
+            with recorder.stage(f"assess[{revision}]"):
+                assessed = SufficiencyAssessor(
+                    self.generator.model, document_text=getattr(self.retriever, "document_text", None),
+                ).assess(
+                    message, history, user_documents, bundle,
+                    issue_id=policy_scope.issue_id, matter_id=policy_scope.matter_id,
+                    mask_case_figures=self.generator.mask_case_figures,
+                )
+            policy_input = assessed.policy_input.model_copy(update={
+                "clarification_used": state_store.clarification_used(conversation_id, policy_scope.matter_id, policy_scope.issue_id),
+                "research_used": state_store.research_used(conversation_id, request_id),
+            })
+            decision = decide(policy_input)
+            if decision.action == "clarify" and not state_store.reserve_clarification(
+                conversation_id, policy_scope.matter_id, policy_scope.issue_id,
+            ):
+                decision = decide(policy_input.model_copy(update={"clarification_used": True}))
+            if decision.action == "research" and not state_store.reserve_research(conversation_id, request_id):
+                decision = decide(policy_input.model_copy(update={"research_used": True}))
+            trace.post_retrieval.append(PostRetrievalDecision(
+                action=decision.action, reason=decision.reason, bundle_revision=revision,
+                evidence_ids=[item.chunk_id for item in bundle.items], support_roles=assessed.support_roles,
+            ))
+            if decision.action == "clarify":
+                recorder.finish(policy_action="clarify")
+                self._remember(history_id, decision.question, [])
+                return ChatResponse(kind="clarification", conversation_id=conversation_id,
+                                    questions=[decision.question], evidence=bundle, trace=trace), bundle, []
+            if decision.action == "withhold":
+                return self._withhold_response(decision, assessed, bundle, recorder, conversation_id, history_id), bundle, []
+            if decision.action == "answer":
+                break
+            unmet = set(decision.unresolved_keys)
+            search_intent = " ".join(item.proposition for item in assessed.assessment.evidence if item.key in unmet)
+            research_query = question + "\n" + search_intent
+            announce("research")
+            with recorder.stage("research"):
+                if isinstance(self.retriever, HybridRetriever):
+                    extra_hits = self.retriever.retrieve_many([research_query], k, filters, rerank_query=question)
+                else:
+                    extra_hits = self.retriever.retrieve(research_query, k, filters)
+                # New evidence gets priority after pinned passages; keep old unique sources.
+                seen = set()
+                merged = []
+                for hit in [*(hit for hit in hits if hit.retriever == "pinned"), *extra_hits, *hits]:
+                    key = (hit.chunk.metadata.corpus_version, hit.chunk.id)
+                    if key not in seen:
+                        seen.add(key)
+                        merged.append(hit)
+                hits = merged[:k]
+                bundle = self.context_builder.build(hits)
+                trace.search_queries.append(research_query)
+                trace.evidence_ids = [item.chunk_id for item in bundle.items]
+        else:
+            raise RuntimeError("Policy exhausted its bounded decision loop without a terminal action")
+        return None, bundle, _unconfirmed_case_sources(bundle, assessed.support_roles)
 
     def _withhold_response(self, decision, assessed, bundle, recorder, conversation_id, history_id):
         from legal_rag.schemas.action import WithheldDetails

@@ -227,20 +227,18 @@ def test_new_fact_after_clarification_allows_answer_without_a_second_question(re
 def test_real_api_pipeline_preserves_withheld_reason_and_replay(retriever, streaming):
     import json
 
-    from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from legal_rag.api.routes import router
+    from legal_rag.api import create_app
+    from tests.legal_rag.integration.test_api import auth, secured
     settings, r = retriever
     model = FakeChatModel({"QueryAnalysis": [QueryAnalysis(), QueryAnalysis()],
                            "StandaloneQuestion": [StandaloneQuestion(question=QUESTION)],
                            **assessments(missing_fact(), missing_fact())})
     orch = _orchestrator(settings, r, model)
-    app = FastAPI()
-    app.include_router(router)
-    app.state.get_orchestrator = lambda: orch
+    app = create_app(settings=secured(settings), orchestrator=orch, retriever=r)
     endpoint = "/v1/chat/stream" if streaming else "/v1/chat"
-    with TestClient(app) as client:
+    with TestClient(app, headers=auth()) as client:
         def send(message, request_id):
             response = client.post(endpoint, json={"message": message, "conversation_id": "api-pilot",
                 "policy_scope": SCOPE, "request_id": request_id, "user_documents": [DOCUMENT.model_dump()]})

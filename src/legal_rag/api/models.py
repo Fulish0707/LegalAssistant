@@ -11,8 +11,8 @@ from legal_rag.schemas.action import PolicyScope
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    message: str = Field(min_length=1, max_length=4000)
-    conversation_id: str | None = Field(default=None, max_length=128)
+    message: str = Field(min_length=1, max_length=4000, pattern=r"\S")
+    conversation_id: str | None = Field(default=None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
     include_trace: bool = False
     policy_scope: PolicyScope | None = None
     request_id: str | None = Field(default=None, max_length=128)
@@ -35,7 +35,7 @@ class ChatRequest(BaseModel):
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    query: str = Field(min_length=1, max_length=2000)
+    query: str = Field(min_length=1, max_length=2000, pattern=r"\S")
     k: int = Field(default=5, ge=1, le=50)
     filters: RetrievalFilters | None = None
 
@@ -57,7 +57,7 @@ class DocumentResponse(BaseModel):
 class CasesRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    query: str = Field(min_length=1, max_length=2000)
+    query: str = Field(min_length=1, max_length=2000, pattern=r"\S")
     k: int = Field(default=20, ge=1, le=50)
 
 

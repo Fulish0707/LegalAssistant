@@ -11,6 +11,9 @@
 
 ## 현재 안내
 
+- [개발 규칙 및 최소 코드 원칙](engineering-rules.md): 최소 코드 원칙, 서비스 경계, 실험·검증 규칙.
+- [시스템·안전·성능 제약사항](constraints.md): 8GB GPU 예산, 근거·인용 검증 불변식, 기각된 실험 목록.
+- [UX/UI 설계 기준](ux-ui-standards.md): 디자인 토큰, 스트리밍 DOM·신뢰 UX 계약, 정리 대상 UI.
 - [법률 RAG 개발 안내](legal-rag-backend.md): 백엔드 설치, 자료 수집·색인, API.
 - [평가 문서 목차](evaluation-index.md): 검색·답변 평가의 실행 안내와 유지되는 구현.
 - [검색 진단](retrieval-diagnostics.md): 검색 설정 비교, 관련성 pool과 결과 해석.

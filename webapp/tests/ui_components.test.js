@@ -1,0 +1,320 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function fullHarness(opts) {
+  const o = opts || {};
+  const listeners = {};
+  const elements = {};
+  const storage = {};
+  const streams = [];
+  const headNodes = [];
+  const location = { search: '', pathname: '/chatbot.html', href: 'http://local/chatbot.html' };
+
+  const makeEl = (tag, id) => {
+    const el = {
+      tagName: String(tag || 'div').toUpperCase(),
+      id: id || '',
+      innerHTML: '',
+      textContent: '',
+      scrollTop: 0,
+      scrollHeight: 100,
+      clientHeight: 100,
+      style: {},
+      children: [],
+      dataset: {},
+      appendChild(child) { this.children.push(child); return child; },
+      querySelector() { return null; },
+      scrollIntoView() {},
+      focus() {},
+      setSelectionRange() {},
+      closest() { return null; },
+    };
+    if (id) elements[id] = el;
+    return el;
+  };
+  makeEl('div', 'app');
+
+  function makeStreamController(signal) {
+    const queue = [];
+    let waiting = null;
+    const ctrl = {
+      aborted: false,
+      closed: false,
+      push(event) {
+        const chunk = new TextEncoder().encode('data: ' + JSON.stringify(event) + '\n\n');
+        if (waiting) { const resolve = waiting; waiting = null; resolve({ done: false, value: chunk }); }
+        else queue.push({ done: false, value: chunk });
+      },
+      finish() {
+        ctrl.closed = true;
+        if (waiting) { const resolve = waiting; waiting = null; resolve({ done: true }); }
+        else queue.push({ done: true });
+      },
+      read() {
+        if (queue.length) return Promise.resolve(queue.shift());
+        if (ctrl.closed || ctrl.aborted) return Promise.resolve({ done: true });
+        return new Promise(resolve => { waiting = resolve; });
+      },
+    };
+    if (signal) signal.addEventListener('abort', () => { ctrl.aborted = true; ctrl.finish(); });
+    streams.push(ctrl);
+    return { ok: true, body: { getReader: () => ctrl } };
+  }
+
+  const copied = [];
+  const context = {
+    console,
+    URLSearchParams,
+    Headers,
+    AbortController,
+    TextDecoder,
+    TextEncoder,
+    setTimeout,
+    confirm: () => true,
+    crypto: { randomUUID: () => 'req-1111111111111111' },
+    navigator: { clipboard: { writeText: t => { copied.push(t); return Promise.resolve(); } } },
+    localStorage: {
+      getItem: k => (k in storage ? storage[k] : null),
+      setItem: (k, v) => { storage[k] = String(v); },
+    },
+    location,
+    headNodes,
+    document: {
+      activeElement: null,
+      head: { appendChild(node) { headNodes.push(node); } },
+      getElementById: id => elements[id] || null,
+      createElement: tag => makeEl(tag),
+      addEventListener(name, fn) {
+        listeners[name] = listeners[name] || [];
+        listeners[name].push(fn);
+      },
+    },
+    fetch: (url, opts) => {
+      if (url === '/chat/stream' || url === '/chat') return Promise.resolve(makeStreamController(opts && opts.signal));
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ chat_history: [], conversations: [], sources: [], chunk_count: 0, csrf_token: 'csrf-test-token' }),
+      });
+    },
+  };
+  context.window = context;
+  if (o.innerWidth) context.innerWidth = o.innerWidth;
+
+  for (const file of ['lc-data.js', 'lc-shell.js', 'lc-chat.js']) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static', file), 'utf8'), context);
+  }
+  const emit = (name, event) => (listeners[name] || []).forEach(fn => fn(event));
+  const click = (act, key) => {
+    const target = { closest: sel => (sel === '[data-act]' ? { dataset: { act, key } } : null) };
+    emit('click', { target });
+  };
+  emit('DOMContentLoaded', {});
+  return { context, LC: context.LC, elements, streams, location, headNodes, copied, emit, click };
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('zero dead UI, unified topbar, scenario cards, and CSS-variable scaling in lc.css', () => {
+  const h = fullHarness();
+  const html = h.elements.app.innerHTML;
+  const css = fs.readFileSync(path.join(__dirname, '../static/lc.css'), 'utf8');
+  assert.doesNotMatch(html, /무료 이용/);
+  assert.doesNotMatch(html, />김</);
+  assert.doesNotMatch(html, /쉬운 말|법률 용어|말로 하기/);
+  assert.doesNotMatch(html + css, /zoom:/);
+  assert.doesNotMatch(html + css, /min-width:\s*1212px/);
+  assert.match(html, /class="lc-topbar"[\s\S]*class="lc-nav"/);
+  assert.match(html, /class="lc-starter-card"/);
+  assert.match(html, /class="lc-rail-empty"/);
+  assert.match(html, /class="lc-app" data-scale="보통"/);
+
+  h.click('scale', '크게');
+  assert.match(h.elements.app.innerHTML, /class="lc-app" data-scale="크게"/);
+  assert.match(css, /\.lc-app\[data-scale="크게"\]/);
+});
+
+test('structured editorial brief formats sections, notices, copy button, and escapes HTML', async () => {
+  const h = fullHarness();
+  await settle();
+  h.LC.SOURCES = [
+    { id: '1', kind: '법령', title: '주택임대차보호법 제3조', quote: '대항력', score: 0.9, chunkId: 'c1' },
+  ];
+  h.click('prompt', '질문');
+  h.emit('input', { target: { id: 'userInput', value: '질문입니다', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  const answerText = [
+    '임대차보증금 반환을 청구할 수 있습니다[1]. <script>alert(1)</script>',
+    '상세 분석 본문입니다[9].',
+    '취할 수 있는 조치\n- 내용증명 발송\n- 임차권등기명령 신청',
+    '※ 기간·날짜·금액은 잘못 옮겨질 수 있습니다.',
+    '※ 확인 필요: 민법 제999조은(는) 근거에서 확인되지 않았습니다.',
+  ].join('\n\n');
+
+  h.streams[0].push({
+    type: 'final_response',
+    chat_response: answerText,
+    sources: [{ source: '주택임대차보호법 제3조', kind: '법령', quote: '대항력', score: 0.9, chunk_id: 'c1' }],
+    questions: [],
+  });
+  h.streams[0].finish();
+  await settle();
+
+  const html = h.elements.app.innerHTML;
+  assert.match(html, /class="lc-brief"/);
+  assert.match(html, /class="lc-badge-ok"[^>]*>.*근거 1건 검증/);
+  assert.match(html, /<div class="lc-lead">임대차보증금 반환을 청구할 수 있습니다/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
+  assert.match(html, /<div class="lc-sec-h">취할 수 있는 조치<\/div><ul class="lc-list"><li>내용증명 발송<\/li>/);
+  assert.match(html, /<div class="lc-notice">※ 기간·날짜·금액/);
+  assert.match(html, /<div class="lc-notice lc-notice-warn">※ 확인 필요:/);
+  assert.match(html, /<button type="button" class="lc-cite" data-act="cite" data-key="1"[^>]*>\[1\]<\/button>/);
+  assert.match(html, /<span class="lc-cite-muted">\[9\]<\/span>/);
+  assert.match(html, /class="lc-src-num">\[1\]<\/span>/);
+  assert.match(html, /data-source-id="1"/);
+
+  h.click('copy', '1');
+  assert.equal(h.copied[0], answerText);
+  assert.match(h.elements.app.innerHTML, /복사됨/);
+});
+
+test('clicking inline citation focuses rail first and opens reader on second click', async () => {
+  const h = fullHarness();
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  h.streams[0].push({
+    type: 'final_response',
+    chat_response: '근거 확인[1].',
+    sources: [{ source: '계약서.txt', kind: '내 문서', quote: '보증금 1억 원', score: 0.8 }],
+    questions: [],
+  });
+  h.streams[0].finish();
+  await settle();
+
+  h.LC.S.railOpen = false;
+  h.click('cite', '1');
+  assert.equal(h.LC.S.railOpen, true);
+  assert.equal(h.LC.S.activeSource, '1');
+  assert.match(h.elements.app.innerHTML, /class="lc-src-card is-active" data-source-id="1"/);
+  assert.equal(h.LC.S.reader, undefined);
+
+  h.click('cite', '1');
+  assert.equal(h.LC.S.reader.state, 'ready');
+  assert.equal(h.LC.S.reader.isOwnDoc, true);
+  assert.equal(h.LC.S.reader.cited, '보증금 1억 원');
+  assert.equal(h.location.href, 'http://local/chatbot.html');
+});
+
+test('thought SSE updates statusText in place without full LC.render', async () => {
+  const h = fullHarness();
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  const statusNode = { textContent: '질문 확인 중' };
+  const logNode = { children: [], scrollTop: 0, scrollHeight: 50, appendChild(c) { this.children.push(c); } };
+  const origGet = h.context.document.getElementById;
+  h.context.document.getElementById = id => (id === 'statusText' ? statusNode : id === 'thoughtsLog' ? logNode : origGet(id));
+
+  let renders = 0;
+  const origRender = h.LC.render;
+  h.LC.render = () => { renders += 1; return origRender(); };
+
+  h.streams[0].push({ type: 'thought', content: '법령·판례 검색 중' });
+  await settle();
+  assert.equal(renders, 0);
+  assert.equal(statusNode.textContent, '법령·판례 검색 중');
+  assert.equal(logNode.children.length, 1);
+  assert.equal(logNode.children[0].textContent, '법령·판례 검색 중');
+});
+
+test('stop action aborts stream, clears thinking, and appends stopped message', async () => {
+  const h = fullHarness();
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  assert.match(h.elements.app.innerHTML, /data-act="stop"/);
+  h.click('stop');
+  assert.equal(h.streams[0].aborted, true);
+  assert.match(h.elements.app.innerHTML, /답변 생성을 중단했습니다\./);
+  assert.doesNotMatch(h.elements.app.innerHTML, /id="statusText"/);
+});
+
+test('viewSource opens own-document excerpt in modal without leaving chat', async () => {
+  const h = fullHarness();
+  h.LC.SOURCES = [{ id: '1', kind: '내 문서', title: '임대차계약서.txt', quote: '제5조 보증금 반환', score: 0.7 }];
+  h.click('viewSource', '1');
+  assert.equal(h.location.href, 'http://local/chatbot.html');
+  assert.equal(h.LC.S.reader.state, 'ready');
+  assert.equal(h.LC.S.reader.isOwnDoc, true);
+  assert.match(h.elements.app.innerHTML, /올리신 자료에서 답변이 참고한 대목입니다\./);
+  assert.match(h.elements.app.innerHTML, /사건 자료 관리/);
+});
+
+test('narrow viewport starts with rail closed and opens on toggleRail', () => {
+  const h = fullHarness({ innerWidth: 820 });
+  assert.equal(h.LC.S.railOpen, false);
+  assert.match(h.elements.app.innerHTML, /class="lc-rail is-closed"/);
+  h.click('toggleRail');
+  assert.equal(h.LC.S.railOpen, true);
+  assert.match(h.elements.app.innerHTML, /class="lc-rail"/);
+});
+
+test('POST /chat/stream consumes ReadableStream without EventSource and stop aborts signal', async () => {
+  const h = fullHarness();
+  await settle();
+  const requests = [];
+  let aborted = false;
+  let releaseRead;
+  h.context.fetch = (url, opts) => {
+    requests.push({ url, opts });
+    if (url !== '/chat/stream') {
+      return Promise.resolve({ ok: true, json: async () => ({ csrf_token: 'csrf-test-token' }) });
+    }
+    opts.signal.addEventListener('abort', () => { aborted = true; if (releaseRead) releaseRead({ done: true }); });
+    let step = 0;
+    return Promise.resolve({
+      ok: true,
+      body: {
+        getReader() {
+          return {
+            read() {
+              if (step === 0) {
+                step += 1;
+                const chunk = new TextEncoder().encode('data: ' + JSON.stringify({ type: 'thought', content: '검색 중' }) + '\n\n');
+                return Promise.resolve({ done: false, value: chunk });
+              }
+              return new Promise(resolve => { releaseRead = resolve; });
+            },
+          };
+        },
+      },
+    });
+  };
+
+  h.emit('input', { target: { id: 'userInput', value: '포스트 스트림 질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  assert.deepEqual(requests.map(r => r.url), ['/get_initial_state', '/chat/stream']);
+  assert.equal(requests[1].opts.headers.get('X-CSRF-Token'), 'csrf-test-token');
+  assert.equal(h.streams.length, 0);
+  assert.equal(aborted, false);
+
+  h.click('stop');
+  assert.equal(aborted, true);
+  assert.match(h.elements.app.innerHTML, /답변 생성을 중단했습니다\./);
+});
