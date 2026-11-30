@@ -19,7 +19,6 @@
     copied: -1
   };
 
-  let sse = null;
   let abortCtrl = null;
 
   /* ---------- 화면 ---------- */
@@ -228,9 +227,12 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
     if (!typed || P.thinking) return;
     /* 고른 질문과 답을 한 메시지로 묶는다. 서버는 "두 달이요"가 어느 질문의 답인지 이 문장으로 안다. */
     const text = P.answering ? `상담의 질문: ${P.answering}\n답변: ${typed}` : typed;
-    /* 한 제출에 한 번만 생성한다. SSE 재연결은 같은 POST의 요청 식별자를 재사용한다. */
-    const payload = { message: text };
-    if (P.pilot) Object.assign(payload, {pilot: true, issue_id: P.pilotIssue, request_id: crypto.randomUUID()});
+    /* 한 제출에 한 번만 생성한다. 파일럿 재시도에도 같은 요청 식별자를 재사용한다. */
+    const rid = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID()
+      : (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 32);
+    const payload = { message: text, request_id: rid };
+    if (P.pilot) Object.assign(payload, { pilot: true, issue_id: P.pilotIssue });
 
     P.extra.push({ role:'user', text });
     P.draft = '';
@@ -263,70 +265,74 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       else if (data.type === 'stream_end') { P.thinking = false; P.writing = ''; close(); LC.render(); }
     }
 
-    function openSse(){
-      if (sse) sse.close();
-      const qs = new URLSearchParams({ message: text });
-      if (payload.pilot) qs.set('request_id', payload.request_id);
-      let retried = false;
-      function connect() {
-        sse = new EventSource('/chat?' + qs.toString());
-        const close = () => { if (sse) { sse.close(); sse = null; } };
-        sse.onmessage = (event) => {
-          try {
-            handleEvent(JSON.parse(event.data), close);
-          } catch (err) {
-            console.error('SSE parse error:', err);
-            P.extra.push({ role:'agent', text:'응답을 해석하는 중 오류가 발생했습니다.' });
-            P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
+    const endpoint = P.pilot ? '/chat' : '/chat/stream';
+    const post = LC.secureFetch || fetch;
+    let retried = false;
+
+    function runAttempt(){
+      if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      abortCtrl = ctrl;
+      let done = false;
+      const close = () => {
+        done = true;
+        if (abortCtrl === ctrl) abortCtrl = null;
+      };
+      const reqOpts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        ...(ctrl ? { signal: ctrl.signal } : {})
+      };
+
+      post(endpoint, reqOpts).then(async response => {
+        if (!response.ok) {
+          const err = new Error('Message rejected');
+          err.status = response.status;
+          throw err;
+        }
+        const reader = response.body && typeof response.body.getReader === 'function' ? response.body.getReader() : null;
+        if (!reader) throw new Error('Stream unavailable');
+        const dec = new TextDecoder();
+        let buf = '';
+        while (!done) {
+          const { done: eof, value } = await reader.read();
+          if (eof) break;
+          buf += dec.decode(value, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            try { handleEvent(JSON.parse(line.slice(6)), close); }
+            catch (err) { console.error('SSE parse error:', err); }
+            if (done) break;
           }
-        };
-        sse.onerror = () => {
-          if (payload.pilot && !retried) { retried = true; close(); connect(); return; }
-          P.extra.push({ role:'agent', text:'서버 연결이 끊어졌습니다.' });
-          P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
-        };
-      }
-      connect();
-    }
-
-    if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
-    const postStream = !P.pilot && typeof AbortController !== 'undefined' && typeof TextDecoder !== 'undefined';
-    if (postStream) abortCtrl = new AbortController();
-
-    fetch(postStream ? '/chat/stream' : '/chat', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify(payload),
-      ...(postStream ? { signal: abortCtrl.signal } : {})
-    }).then(async response => {
-      if (!response.ok) throw new Error('Message rejected');
-      if (!postStream || !response.body || typeof response.body.getReader !== 'function') {
-        abortCtrl = null;
-        openSse();
-        return;
-      }
-      const reader = response.body.getReader(), dec = new TextDecoder();
-      const close = () => { if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; } };
-      let buf = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split('\n');
-        buf = lines.pop();
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          try { handleEvent(JSON.parse(line.slice(6)), close); }
+        }
+        if (!done && buf.startsWith('data: ')) {
+          try { handleEvent(JSON.parse(buf.slice(6)), close); }
           catch (err) { console.error('SSE parse error:', err); }
         }
-      }
-      if (P.thinking) { P.thinking = false; P.writing = ''; LC.pinThread = true; LC.render(); }
-    }).catch((err) => {
-      if (err && err.name === 'AbortError') return;
-      console.error('Message send error:', err);
-      P.extra.push({ role:'agent', text:'메시지를 보내는 중 오류가 발생했습니다.' });
-      P.thinking = false; P.writing = ''; abortCtrl = null; LC.pinThread = true; LC.render();
-    });
+        if (!done && P.thinking) {
+          if (P.pilot && !retried) { retried = true; runAttempt(); return; }
+          P.thinking = false; P.writing = '';
+          if (abortCtrl === ctrl) abortCtrl = null;
+          LC.pinThread = true; LC.render();
+        }
+      }).catch((err) => {
+        if (err && err.name === 'AbortError') return;
+        if (P.pilot && !retried && (!err || !err.status || err.status >= 500)) {
+          retried = true;
+          runAttempt();
+          return;
+        }
+        console.error('Message send error:', err);
+        P.extra.push({ role:'agent', text:'메시지를 보내는 중 오류가 발생했습니다.' });
+        P.thinking = false; P.writing = '';
+        if (abortCtrl === ctrl) abortCtrl = null;
+        LC.pinThread = true; LC.render();
+      });
+    }
+    runAttempt();
   }
 
   /* 초안의 인용 괄호 (S1), (S1, S2)는 지운다. 최종 번호 [1]은 답이 끝나야 정해진다.
@@ -408,7 +414,8 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
   /* 판례 검색에서 고른 판례를 지금 상담에 붙이거나(chunkId) 뗀다(null). 입력 중인 글은 그대로 둔다 */
   async function attachCase(chunkId, title){
     try {
-      const r = await fetch('/conversations/case', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chunk_id: chunkId, title: title }) });
+      const post = LC.secureFetch || fetch;
+      const r = await post('/conversations/case', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chunk_id: chunkId, title: title }) });
       if (!r.ok) throw new Error(r.statusText);
       applyState(await r.json());
     } catch (err) {
@@ -420,17 +427,21 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
 
   /* 새 상담을 열거나 이전 상담을 다시 연다. 이전 상담의 기록은 서버에 남는다 */
   async function openConversation(path, body){
-    if (sse) { sse.close(); sse = null; }
     if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
     try {
-      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-      if (!r.ok) throw new Error(r.statusText);
+      const post = LC.secureFetch || fetch;
+      const r = await post(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      if (!r.ok) {
+        const res = await r.json().catch(() => ({}));
+        throw Object.assign(new Error(r.statusText), { userMessage: typeof res.error === 'string' && /[가-힣]/.test(res.error) ? res.error : '' });
+      }
       applyState(await r.json());
       Object.assign(P, { draft: '', thinking: false, writing: '', railTab: '전체', questions: [], answering: '', copied: -1 });
       LC.S.activeSource = null;
       LC.S.traceLines = [];
     } catch (err) {
       console.error('Conversation open error:', err);
+      if (err.userMessage) alert(err.userMessage);
     }
     LC.pinThread = true;
     LC.render();
@@ -490,7 +501,6 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       send: () => { sendMessage(); return false; },
       stop: () => {
         if (!P.thinking) return false;
-        if (sse) { sse.close(); sse = null; }
         if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
         P.thinking = false;
         P.writing = '';

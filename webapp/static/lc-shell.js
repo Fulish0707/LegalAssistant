@@ -25,6 +25,28 @@ window.LC = window.LC || {};
   LC.esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   LC.pct = n => Math.round(n * 100) + '%';
 
+  let csrfPromise;
+  LC.secureFetch = async function (url, options = {}) {
+    if (!csrfPromise) {
+      csrfPromise = fetch('/get_initial_state', { credentials: 'same-origin', cache: 'no-store' })
+        .then(async response => {
+          if (!response.ok) throw new Error('세션을 확인하지 못했습니다.');
+          const state = await response.json();
+          if (!state.csrf_token) throw new Error('세션을 확인하지 못했습니다.');
+          return state.csrf_token;
+        }).catch(error => { csrfPromise = null; throw error; });
+    }
+    const send = async () => {
+      const headers = new Headers(options.headers || {});
+      headers.set('X-CSRF-Token', await csrfPromise);
+      return fetch(url, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+    };
+    const response = await send();
+    if (response.status !== 403) return response;
+    csrfPromise = null;
+    return send();
+  };
+
   LC.chip = on =>
     'display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:0;background:' +
     (on ? '#eaf1f7' : 'transparent') + ';color:' + (on ? a : '#3b4048') + ';font-size:12.5px;font-weight:' + (on ? '600' : '400') + ';cursor:pointer';
@@ -372,7 +394,7 @@ ${LC.reader()}
   LC.clearKnowledgeBase = async function () {
     if (!confirm('지식베이스에 저장된 모든 자료를 삭제하시겠습니까?')) return;
     try {
-      const r = await fetch('/knowledge_base/clear', { method: 'POST' });
+      const r = await LC.secureFetch('/knowledge_base/clear', { method: 'POST' });
       const res = await r.json().catch(() => ({}));
       if (!r.ok || !res.ok) throw new Error(res.message || r.statusText);
       LC.DOCS = [];
@@ -387,7 +409,7 @@ ${LC.reader()}
     if (!d) return;
     if (!confirm('"' + d.name + '" 자료와 색인을 지식베이스에서 삭제할까요?')) return;
     try {
-      const r = await fetch('/knowledge_base/source', {
+      const r = await LC.secureFetch('/knowledge_base/source', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ source: d.name })
@@ -402,7 +424,7 @@ ${LC.reader()}
   };
 
   LC.searchKnowledgeBase = async function (query, k) {
-    const r = await fetch('/knowledge_base/search', {
+    const r = await LC.secureFetch('/knowledge_base/search', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query: query, k: k || 6 })
@@ -425,11 +447,14 @@ ${LC.reader()}
     fd.append('analysis_mode', 'index_only');
     fd.append('add_to_knowledge_base', 'true');
 
-    fetch('/process_document_ocr', { method: 'POST', body: fd })
-      .then(r => r.json().catch(() => ({})))
-      .then(res => {
+    LC.secureFetch('/process_document_ocr', { method: 'POST', body: fd })
+      .then(async r => {
+        const res = await r.json().catch(() => ({}));
+        return { okHttp: r.ok, res };
+      })
+      .then(({ okHttp, res }) => {
         const kb = (res && res.knowledge_base) || {};
-        const ok = res && !res.error && kb.ok !== false;
+        const ok = okHttp && res && !res.error && kb.ok !== false;
         const entry = LC.DOCS.find(d => d.name === file.name && d.state === '처리 중') || LC.DOCS[LC.DOCS.length - 1];
         entry.state = ok ? '색인 완료' : '처리 실패';
         entry.chunks = kb.chunk_count || 0;

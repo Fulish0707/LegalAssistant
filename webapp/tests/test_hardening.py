@@ -41,8 +41,7 @@ class HardeningTests(ChatStreamBase):
                         data={"file": (io.BytesIO(content), name), "analysis_mode": "index_only"},
                         content_type="multipart/form-data",
                     )
-                    self.assertEqual(response.status_code, 400)
-                    self.assertIn("일치하지 않습니다", response.json["error"])
+                    self.assertEqual((response.status_code, response.json), (422, {"error": "document_rejected"}))
 
     def test_index_only_ingests_without_llm_or_quota(self):
         self.as_browser("index-only-browser")
@@ -80,7 +79,7 @@ class HardeningTests(ChatStreamBase):
         ])
         with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
                 mock.patch.object(self.app_module.legal_backend, "ask", ask):
-            response = self.client.post("/chat/stream", json={"message": "보증금 반환 문의"})
+            response = self.client.post("/chat/stream", json={"message": "보증금 반환 문의", "request_id": "h" * 32}, buffered=True)
             body = response.get_data(as_text=True)
 
         self.assertEqual(response.status_code, 200)
@@ -110,7 +109,7 @@ class HardeningTests(ChatStreamBase):
 
         with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
                 mock.patch.object(self.app_module.legal_backend, "ask", slow_backend):
-            response = self.client.post("/chat/stream", json={"message": "해고 문의"}, buffered=False)
+            response = self.client.post("/chat/stream", json={"message": "해고 문의", "request_id": "c" * 32}, buffered=False)
             it = iter(response.response)
             next(it)  # "질문 확인 중"
             next(it)  # "법령·판례 검색 중" from slow_backend

@@ -37,15 +37,44 @@ function fullHarness(opts) {
   };
   makeEl('div', 'app');
 
+  function makeStreamController(signal) {
+    const queue = [];
+    let waiting = null;
+    const ctrl = {
+      aborted: false,
+      closed: false,
+      push(event) {
+        const chunk = new TextEncoder().encode('data: ' + JSON.stringify(event) + '\n\n');
+        if (waiting) { const resolve = waiting; waiting = null; resolve({ done: false, value: chunk }); }
+        else queue.push({ done: false, value: chunk });
+      },
+      finish() {
+        ctrl.closed = true;
+        if (waiting) { const resolve = waiting; waiting = null; resolve({ done: true }); }
+        else queue.push({ done: true });
+      },
+      read() {
+        if (queue.length) return Promise.resolve(queue.shift());
+        if (ctrl.closed || ctrl.aborted) return Promise.resolve({ done: true });
+        return new Promise(resolve => { waiting = resolve; });
+      },
+    };
+    if (signal) signal.addEventListener('abort', () => { ctrl.aborted = true; ctrl.finish(); });
+    streams.push(ctrl);
+    return { ok: true, body: { getReader: () => ctrl } };
+  }
+
   const copied = [];
   const context = {
     console,
     URLSearchParams,
+    Headers,
     AbortController,
     TextDecoder,
+    TextEncoder,
     setTimeout,
     confirm: () => true,
-    crypto: { randomUUID: () => 'req-1' },
+    crypto: { randomUUID: () => 'req-1111111111111111' },
     navigator: { clipboard: { writeText: t => { copied.push(t); return Promise.resolve(); } } },
     localStorage: {
       getItem: k => (k in storage ? storage[k] : null),
@@ -63,10 +92,12 @@ function fullHarness(opts) {
         listeners[name].push(fn);
       },
     },
-    fetch: () => Promise.resolve({ ok: true, json: async () => ({ chat_history: [], conversations: [], sources: [], chunk_count: 0 }) }),
-    EventSource: class {
-      constructor(url) { this.url = url; this.closed = false; streams.push(this); }
-      close() { this.closed = true; }
+    fetch: (url, opts) => {
+      if (url === '/chat/stream' || url === '/chat') return Promise.resolve(makeStreamController(opts && opts.signal));
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ chat_history: [], conversations: [], sources: [], chunk_count: 0, csrf_token: 'csrf-test-token' }),
+      });
     },
   };
   context.window = context;
@@ -115,6 +146,7 @@ test('structured editorial brief formats sections, notices, copy button, and esc
   h.emit('input', { target: { id: 'userInput', value: '질문입니다', style: {}, scrollHeight: 40 } });
   h.click('send');
   await settle();
+  await settle();
 
   const answerText = [
     '임대차보증금 반환을 청구할 수 있습니다[1]. <script>alert(1)</script>',
@@ -124,14 +156,14 @@ test('structured editorial brief formats sections, notices, copy button, and esc
     '※ 확인 필요: 민법 제999조은(는) 근거에서 확인되지 않았습니다.',
   ].join('\n\n');
 
-  h.streams[0].onmessage({
-    data: JSON.stringify({
-      type: 'final_response',
-      chat_response: answerText,
-      sources: [{ source: '주택임대차보호법 제3조', kind: '법령', quote: '대항력', score: 0.9, chunk_id: 'c1' }],
-      questions: [],
-    }),
+  h.streams[0].push({
+    type: 'final_response',
+    chat_response: answerText,
+    sources: [{ source: '주택임대차보호법 제3조', kind: '법령', quote: '대항력', score: 0.9, chunk_id: 'c1' }],
+    questions: [],
   });
+  h.streams[0].finish();
+  await settle();
 
   const html = h.elements.app.innerHTML;
   assert.match(html, /class="lc-brief"/);
@@ -157,15 +189,16 @@ test('clicking inline citation focuses rail first and opens reader on second cli
   h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
   h.click('send');
   await settle();
+  await settle();
 
-  h.streams[0].onmessage({
-    data: JSON.stringify({
-      type: 'final_response',
-      chat_response: '근거 확인[1].',
-      sources: [{ source: '계약서.txt', kind: '내 문서', quote: '보증금 1억 원', score: 0.8 }],
-      questions: [],
-    }),
+  h.streams[0].push({
+    type: 'final_response',
+    chat_response: '근거 확인[1].',
+    sources: [{ source: '계약서.txt', kind: '내 문서', quote: '보증금 1억 원', score: 0.8 }],
+    questions: [],
   });
+  h.streams[0].finish();
+  await settle();
 
   h.LC.S.railOpen = false;
   h.click('cite', '1');
@@ -186,6 +219,7 @@ test('thought SSE updates statusText in place without full LC.render', async () 
   h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
   h.click('send');
   await settle();
+  await settle();
 
   const statusNode = { textContent: '질문 확인 중' };
   const logNode = { children: [], scrollTop: 0, scrollHeight: 50, appendChild(c) { this.children.push(c); } };
@@ -196,22 +230,24 @@ test('thought SSE updates statusText in place without full LC.render', async () 
   const origRender = h.LC.render;
   h.LC.render = () => { renders += 1; return origRender(); };
 
-  h.streams[0].onmessage({ data: JSON.stringify({ type: 'thought', content: '법령·판례 검색 중' }) });
+  h.streams[0].push({ type: 'thought', content: '법령·판례 검색 중' });
+  await settle();
   assert.equal(renders, 0);
   assert.equal(statusNode.textContent, '법령·판례 검색 중');
   assert.equal(logNode.children.length, 1);
   assert.equal(logNode.children[0].textContent, '법령·판례 검색 중');
 });
 
-test('stop action closes SSE, clears thinking, and appends stopped message', async () => {
+test('stop action aborts stream, clears thinking, and appends stopped message', async () => {
   const h = fullHarness();
   h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
   h.click('send');
   await settle();
+  await settle();
 
   assert.match(h.elements.app.innerHTML, /data-act="stop"/);
   h.click('stop');
-  assert.equal(h.streams[0].closed, true);
+  assert.equal(h.streams[0].aborted, true);
   assert.match(h.elements.app.innerHTML, /답변 생성을 중단했습니다\./);
   assert.doesNotMatch(h.elements.app.innerHTML, /id="statusText"/);
 });
@@ -244,7 +280,9 @@ test('POST /chat/stream consumes ReadableStream without EventSource and stop abo
   let releaseRead;
   h.context.fetch = (url, opts) => {
     requests.push({ url, opts });
-    if (url !== '/chat/stream') return Promise.resolve({ ok: true, json: async () => ({}) });
+    if (url !== '/chat/stream') {
+      return Promise.resolve({ ok: true, json: async () => ({ csrf_token: 'csrf-test-token' }) });
+    }
     opts.signal.addEventListener('abort', () => { aborted = true; if (releaseRead) releaseRead({ done: true }); });
     let step = 0;
     return Promise.resolve({
@@ -271,7 +309,8 @@ test('POST /chat/stream consumes ReadableStream without EventSource and stop abo
   await settle();
   await settle();
 
-  assert.equal(requests[0].url, '/chat/stream');
+  assert.deepEqual(requests.map(r => r.url), ['/get_initial_state', '/chat/stream']);
+  assert.equal(requests[1].opts.headers.get('X-CSRF-Token'), 'csrf-test-token');
   assert.equal(h.streams.length, 0);
   assert.equal(aborted, false);
 

@@ -19,6 +19,15 @@ pick_webapp_python() {
 }
 
 WEBAPP_PYTHON="$(pick_webapp_python)"
+if [[ -z "${LEGAL_RAG__API__SERVICE_TOKEN:-}" ]]; then
+  if [[ -f .env ]]; then
+    LEGAL_RAG__API__SERVICE_TOKEN="$(grep -E '^LEGAL_RAG__API__SERVICE_TOKEN=' .env | tail -n 1 | cut -d= -f2- | tr -d '\r"'\''' || true)"
+  fi
+  if [[ -z "${LEGAL_RAG__API__SERVICE_TOKEN:-}" ]]; then
+    LEGAL_RAG__API__SERVICE_TOKEN="$("$WEBAPP_PYTHON" -c 'import secrets; print(secrets.token_urlsafe(36))')"
+  fi
+  export LEGAL_RAG__API__SERVICE_TOKEN
+fi
 API_PID=""
 trap '[[ -n "$API_PID" ]] && kill "$API_PID" 2>/dev/null || true' EXIT INT TERM
 
