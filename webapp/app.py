@@ -17,12 +17,24 @@ from functools import wraps
 import logging
 from threading import BoundedSemaphore
 
-from citation_guard import annotate_figures, annotate_unsupported, named_citations, unsupported_citations
+from chat_replies import (
+    CHAT_ROWS_PER_BROWSER,
+    CONSULTATION_NOT_DELETED,
+    LEGAL_BACKEND_DOWN,
+    LEGAL_BACKEND_UNSET,
+    MESSAGE_MAX_CHARS,
+    MESSAGE_TOO_LONG,
+    PILOT_ISSUES,
+    fixed_reply as _fixed_reply,
+    sse_event as _sse,
+    stream_event as _stream_event,
+)
+import chat_store
+from chat_store import ensure_database_schema
+import chat_stream as chat_streaming
 from document_security import DocumentRejected, validate_upload
 import legal_backend
 import pilot_requests
-import sqlite3
-import json
 import re
 import os
 import secrets
@@ -119,41 +131,8 @@ db_dir = os.path.dirname(DB_FILE)
 if db_dir:
     os.makedirs(db_dir, exist_ok=True)
 
-def ensure_database_schema(conn):
-    cursor = conn.cursor()
-    chat_columns = {row[1] for row in cursor.execute("PRAGMA table_info(chat_history)")}
-    if chat_columns and "user_id" not in chat_columns:
-        cursor.execute("ALTER TABLE chat_history RENAME TO chat_history_legacy")
-    cursor.execute("CREATE TABLE IF NOT EXISTS chat_history (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)")
-    cursor.execute("CREATE INDEX IF NOT EXISTS idx_chat_history_user_id_id ON chat_history(user_id, id)")
-    # One browser holds several consultations; rows written before 2026-10-13 belong to the first.
-    chat_columns = {row[1] for row in cursor.execute("PRAGMA table_info(chat_history)")}
-    if "conversation" not in chat_columns:
-        cursor.execute("ALTER TABLE chat_history ADD COLUMN conversation INTEGER NOT NULL DEFAULT 0")
-    # The source cards of an answer, as JSON, so a reopened consultation shows them again.
-    if "sources" not in chat_columns:
-        cursor.execute("ALTER TABLE chat_history ADD COLUMN sources TEXT")
-    cursor.execute("CREATE TABLE IF NOT EXISTS chat_requests (user_id TEXT NOT NULL, request_id TEXT NOT NULL, PRIMARY KEY(user_id, request_id))")
-    # The Google-era users table is no longer created. Existing installs keep
-    # theirs untouched; nothing in the app reads it any more.
-    # daily_ai_quota keeps the legacy 'user' kind so old rows stay valid; the app
-    # itself only reserves 'guest_ip' entries now.
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS daily_ai_quota (
-            identity_kind TEXT NOT NULL CHECK(identity_kind IN ('user', 'guest_ip')),
-            identity_value TEXT NOT NULL,
-            quota_day TEXT NOT NULL,
-            request_count INTEGER NOT NULL DEFAULT 0 CHECK(request_count >= 0),
-            PRIMARY KEY (identity_kind, identity_value, quota_day)
-        )
-    """)
-    if cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='chat_history_legacy'").fetchone():
-        cursor.execute("INSERT INTO chat_history (user_id, role, content, timestamp) SELECT 'legacy-unassigned', role, content, timestamp FROM chat_history_legacy")
-        cursor.execute("DROP TABLE chat_history_legacy")
-    conn.commit()
-
 with app.app_context():
-    conn = sqlite3.connect(DB_FILE)
+    conn = chat_store.open_connection(DB_FILE)
     ensure_database_schema(conn)
     conn.close()
 
@@ -162,10 +141,9 @@ with app.app_context():
 def get_db():
     db = getattr(g, '_database', None)
     if db is None:
-        db = g._database = sqlite3.connect(DB_FILE, timeout=5)
-        db.execute("PRAGMA busy_timeout = 5000")
-        db.row_factory = sqlite3.Row
+        db = g._database = chat_store.open_connection(DB_FILE)
     return db
+
 
 @app.teardown_appcontext
 def close_connection(exception):
@@ -175,6 +153,7 @@ def close_connection(exception):
     if db is not None:
         db.close()
 
+
 def init_db():
     print("Attempting to initialize database...")
     with app.app_context():
@@ -183,53 +162,29 @@ def init_db():
 
 
 def get_chat_history_from_db(user_id, conversation=0):
-    rows = get_db().execute(
-        'SELECT role, content FROM chat_history WHERE user_id=? AND conversation=? ORDER BY id ASC',
-        (user_id, conversation),
-    ).fetchall()
-    return [{"role": row["role"], "content": row["content"]} for row in rows]
+    return chat_store.get_chat_history(get_db(), user_id, conversation)
 
 
 def add_chat_message_to_db(user_id, role, content, conversation=0, sources=None):
-    """`sources` are an answer's source cards; a message that is not an answer has none."""
-    conn = get_db()
-    conn.execute(
-        'INSERT INTO chat_history (user_id, role, content, conversation, sources) VALUES (?, ?, ?, ?, ?)',
-        (user_id, role, content, conversation, None if sources is None else json.dumps(sources, ensure_ascii=False)),
-    )
-    conn.commit()
+    chat_store.add_chat_message(get_db(), user_id, role, content, conversation, sources)
+
 
 def get_latest_sources_from_db(user_id, conversation=0):
-    """The source cards of the consultation's last answer, as the chat page showed them."""
-    row = get_db().execute('SELECT sources FROM chat_history WHERE user_id=? AND conversation=? AND sources IS NOT NULL '
-                           'ORDER BY id DESC LIMIT 1', (user_id, conversation)).fetchone()
-    return json.loads(row["sources"]) if row else []
+    return chat_store.get_latest_sources(get_db(), user_id, conversation)
+
 
 def get_conversations_from_db(user_id):
-    """This browser's consultations that hold a question, newest first: {id, title, started}.
+    return chat_store.get_conversations(get_db(), user_id)
 
-    The title is the first line of the first question; `started` is its UTC time.
-    """
-    rows = get_db().execute(
-        'SELECT conversation, content, timestamp FROM chat_history WHERE id IN '
-        "(SELECT MIN(id) FROM chat_history WHERE user_id=? AND role='user' GROUP BY conversation) "
-        'ORDER BY conversation DESC', (user_id,)).fetchall()
-    return [{"id": row["conversation"], "title": row["content"].strip().split("\n")[0][:80], "started": row["timestamp"]}
-            for row in rows]
 
 def clear_all_chat_history():
     """Forget every browser's consultations. The server does this each time it starts."""
     with app.app_context():
-        conn = get_db()
-        conn.execute('DELETE FROM chat_history')
-        conn.commit()
+        chat_store.clear_all_history(get_db())
 
 
 def clear_chat_history_in_db(user_id):
-    conn = get_db()
-    conn.execute('DELETE FROM chat_history WHERE user_id=?', (user_id,))
-    conn.execute('DELETE FROM chat_requests WHERE user_id=?', (user_id,))
-    conn.commit()
+    chat_store.clear_user_history(get_db(), user_id)
     print("Chat history cleared for the active browser workspace.")
 
 
@@ -252,78 +207,11 @@ def quota_exceeded_response(result: QuotaResult):
     }), 429
 
 
-# --- Messages answered without the legal service ---
-_GREETING = re.compile(r"^(?:안녕|반가|ㅎㅇ|hi|hello)", re.IGNORECASE)
-_THANKS = re.compile(r"^(?:고마|감사|수고|thanks?|thank you|bye)", re.IGNORECASE)
-_ACKNOWLEDGED = re.compile(r"^(?:[ㅋㅎ]+|네|넵|예|응|ㅇㅇ|ㅇㅋ|오케이|ok|okay)?[\s,.!~]*"
-                           r"(?:알겠(?:어요?|습니다)|알았(?:어요?|습니다)|이해했(?:어요?|습니다)|[ㅋㅎ]+)[\s.!~]*$", re.IGNORECASE)
-# "고마워. 근데 변호사 없이도 할 수 있어?" thanks and then asks; the question must be searched.
-_GOES_ON = re.compile(r"\?|근데|그런데|그럼|그러면|하지만")
-# An answer to what the consultation asked ("계약서를 쓰셨나요?" - "네"). The legal service joins it
-# to the question before it.
-_YES_NO = re.compile(r"(?:네|넵|예|응|아니|아뇨|아니요|아니오)[.!]?")
-GREETING_REPLY = "안녕하세요. 법률 관련 궁금한 점을 구체적으로 적어 주시면 법령과 판례를 찾아 안내해 드리겠습니다."
-THANKS_REPLY = "도움이 되었다니 다행입니다. 더 궁금한 점이 있으면 이어서 적어 주세요."
-ACKNOWLEDGED_REPLY = "네. 더 궁금한 점이 있으면 이어서 적어 주세요."
-
-# Questions about the service itself. The legal service answers every message from retrieved
-# passages, so "너는 뭘 할 수 있어?" came back as a legal analysis citing two unrelated sources
-# (2026-10-13). A separate model call can tell such messages apart (message-kind-2026-10-13), but
-# it is not wired in; these patterns cover the common ones. Each needs the service as its
-# subject, so "소송 비용은 누가 내?" or "판결문은 믿어도 되는 증거야?" still go to the search.
-# Checked 2026-10-14: none of 980 legal questions matches (everyday-150, the four pilot-200 sets,
-# 30 general questions); with the greetings below, 15 of 18 hand-written conversational messages
-# get a fixed reply. The three that do not only state a feeling ("오늘 너무 힘들다").
-_SERVICE = "너|넌|당신|여기|이 ?서비스|챗봇|AI"
-_SERVICE_REPLIES = [
-    (re.compile(rf"(?:{_SERVICE}|이거).{{0,8}}(?:뭐|뭘|무엇|무슨|어떤).{{0,8}}(?:할 수|해 ?줄|해 ?주|하는 거|하는 곳|가능)"
-                r"|^(?:너|넌|당신)은?는? ?(?:누구|뭐야|뭐니|AI|인공지능|사람|로봇)"
-                r"|(?:이거|여기|이 ?서비스).{0,6}어떻게 (?:쓰|사용|이용)"
-                r"|변호사(?:랑|와|하고) ?(?:뭐가|무엇이|어떻게) ?(?:달라|다른|다르)"),
-     "저는 법률 상담을 돕는 AI입니다. 겪고 계신 상황이나 궁금한 점을 적어 주시면 관련 법령과 판례를 찾아 근거와 함께 "
-     "설명해 드립니다. 사건 자료 탭에 올리신 계약서 같은 문서도 함께 참고합니다. 변호사가 아니므로 답변은 1차 정보로 "
-     "보시고, 중요한 결정 전에는 근거 원문과 전문가의 확인을 받으시기 바랍니다."),
-    (re.compile(rf"(?:{_SERVICE}|답변|네 말).{{0,10}}(?:믿어도|믿을 수|신뢰|정확한 거|맞는 거)|변호사가 (?:확인|검토|작성|쓴)"),
-     "답변은 AI가 검색된 법령과 판례를 바탕으로 작성하고, 인용한 조문과 사건번호가 실제 근거에 있는지 확인한 뒤 보여 "
-     "드립니다. 그래도 틀릴 수 있고, 변호사가 검토한 답변이 아닙니다. 오른쪽의 근거 원문을 직접 확인하시고, 중요한 결정 "
-     "전에는 전문가와 상담하시기 바랍니다."),
-    (re.compile(r"(?:대화|상담|채팅|내가 쓴).{0,8}(?:내용|기록).{0,12}(?:저장|누가|남아|지워|삭제|볼 수)"),
-     "상담 내용은 이 브라우저에서 다시 볼 수 있도록 서버에 저장되며, 다른 브라우저에서는 열 수 없습니다. 서비스를 "
-     "운영하는 쪽은 서버에 저장된 기록에 접근할 수 있습니다. 서버가 다시 시작되면 상담 기록은 지워집니다."),
-    (re.compile(r"(?:이거|여기|이 ?서비스).{0,6}(?:무료|공짜|유료|돈 ?(?:내|들|받))|(?:이용|사용) ?(?:요금|료)"),
-     "지금은 무료로 이용하실 수 있습니다. 하루에 보낼 수 있는 질문 수에는 제한이 있습니다."),
-    (re.compile(r"사람.{0,8}(?:얘기|이야기|상담|연결|통화).{0,6}(?:싶|해 ?줘|할 수|가능|돼)"),
-     "지금은 상담원이나 변호사와 직접 연결해 드리는 기능이 없습니다. 상황을 적어 주시면 관련 법령과 판례를 찾아 "
-     "안내해 드리겠습니다."),
-]
-SMALL_TALK_CHARS, SERVICE_QUESTION_CHARS = 20, 30
-
-
-def _fixed_reply(text, in_conversation=False):
-    """The reply to a message that needs no legal search, or None when it does.
-
-    `in_conversation`: the consultation already holds an answer, so a bare 네 answers its question.
-    """
-    stripped = (text or "").strip()
-    if len(stripped) < 4:
-        if in_conversation:
-            return None if _YES_NO.fullmatch(stripped) else ACKNOWLEDGED_REPLY
-        return GREETING_REPLY
-    if len(stripped) <= SERVICE_QUESTION_CHARS:
-        asked = next((reply for pattern, reply in _SERVICE_REPLIES if pattern.search(stripped)), None)
-        if asked:
-            return asked
-    if len(stripped) <= SMALL_TALK_CHARS and not _GOES_ON.search(stripped):
-        for pattern, reply in ((_GREETING, GREETING_REPLY), (_THANKS, THANKS_REPLY), (_ACKNOWLEDGED, ACKNOWLEDGED_REPLY)):
-            if pattern.match(stripped):
-                return reply
-    return None
-
-
 # Controls apply before expensive work. Only the direct peer defines an IP budget.
 _work_slots = BoundedSemaphore(2)
 _conversation_slots = BoundedSemaphore(1)
 _upload_slots = BoundedSemaphore(1)
+
 
 def limited_work(function, slots=_work_slots):
     @wraps(function)
@@ -342,11 +230,14 @@ def limited_work(function, slots=_work_slots):
         return response
     return guarded
 
+
 def conversation_work(function):
     return limited_work(function, _conversation_slots)
 
+
 def upload_work(function):
     return limited_work(function, _upload_slots)
+
 
 def json_object():
     if request.content_length and request.content_length > 32768:
@@ -355,6 +246,7 @@ def json_object():
     if not isinstance(data, dict):
         abort(400, description="invalid_input")
     return data
+
 
 @app.before_request
 def control_request_rate():
@@ -370,34 +262,13 @@ def control_request_rate():
         if not reserve_burst(get_db(), identity, limit=app.config["REQUEST_BURST_LIMIT"]):
             abort(429, description="rate_limit_exceeded")
 
+
 app.after_request(security_headers)
 app.register_error_handler(HTTPException, public_error)
 app.register_error_handler(500, public_error)
 
 
-def _sse(payload):
-    return f"data: {json.dumps(payload)}\n\n"
-
-
 # --- Flask Routes ---
-
-LEGAL_BACKEND_UNSET = "법률 답변 서비스가 설정되지 않았습니다. LEGAL_RAG_URL을 설정한 뒤 다시 시작하세요."
-LEGAL_BACKEND_DOWN = "법률 답변 서비스를 사용할 수 없습니다. 잠시 후 다시 시도해 주세요."
-# legal_rag refuses a longer message (ChatRequest in src/legal_rag/api/models.py).
-MESSAGE_MAX_CHARS = 4000
-CONSULTATION_NOT_DELETED = "법률 답변 서비스에 남은 상담 기록을 지우지 못해 상담을 삭제하지 않았습니다. 잠시 후 다시 시도해 주세요."
-# Messages one browser keeps across its consultations: two a turn. More are refused, not evicted.
-CHAT_ROWS_PER_BROWSER = 500
-MESSAGE_TOO_LONG = "질문이 너무 깁니다. 4,000자 이하로 줄여 주세요. 계약서 같은 긴 자료는 사건 자료 탭에 올리면 답변에 쓰입니다."
-
-# Only this synthetic passage is used by the explicitly enabled pilot. Never infer scope
-# from an upload's name/content, and never put uploaded file contents in a session cookie.
-PILOT_DOCUMENT = {"name": "가상 임대차계약 (파일럿 전용)", "text":
-    "가상 주택 임대차계약. 기간 2027-01-01부터 2028-12-31까지. 보증금 20,000,000원, 월 차임 700,000원. "
-    "특약: 임차인이 중도 퇴거하면 새 임차인이 들어올 때까지 차임을 부담하고, 임대인은 보증금에서 이를 공제할 수 있다. "
-    "별도의 중도 종료 합의는 계약서에 없음."}
-PILOT_ISSUES = ("rent-deduction", "clause-explanation")
-
 
 def _conversation():
     """The number of the consultation this browser has open."""
@@ -411,11 +282,6 @@ SERVER_START = secrets.token_hex(4)
 
 
 def _legal_conversation_id():
-    """The browser's workspace id, this server start, and the number of the open consultation.
-
-    legal_rag keeps recent turns per conversation id, so each consultation continues under an id of
-    its own. Clearing the chat first deletes the workspace's turns in legal_rag (legal_backend.forget).
-    """
     return f"{session['user_id']}-{SERVER_START}-{_conversation()}"
 
 
@@ -436,8 +302,7 @@ def _pinned_case():
 
 
 def _chat_state():
-    """What the chat page shows: the open consultation's messages, the source cards of its last
-    answer, and the list of all consultations."""
+    """What the chat page shows: the open consultation's messages, its sources, and consultations."""
     user_id = session["user_id"]
     return {"chat_history": get_chat_history_from_db(user_id, _conversation()),
             "sources": get_latest_sources_from_db(user_id, _conversation()),
@@ -446,20 +311,9 @@ def _chat_state():
             "conversations": get_conversations_from_db(user_id)}
 
 
-# Passages of the user's files sent with a turn. Three of 1,000 characters add about 2,700
-# tokens to the answer prompt: up to 9,250 on the longest-evidence questions, which with 2,048
-# output tokens fits the 12,288 context (2026-10-06). /v1/chat accepts at most three.
 CASE_DOCUMENT_LIMIT = min(int(os.getenv("CASE_DOCUMENT_LIMIT", "3")), 3)
 CASE_DOCUMENT_CHARS = int(os.getenv("CASE_DOCUMENT_CHARS", "1000"))
-# One lease against eight questions (bge-m3, 2026-10-06): four about the lease scored 0.52,
-# 0.38, 0.34 and 0.17 (a short follow-up), four about other matters 0.21, 0.21, 0.14, 0.12.
 CASE_DOCUMENT_MIN_SCORE = float(os.getenv("CASE_DOCUMENT_MIN_SCORE", "0.25"))
-# A message this short (characters without spaces) is taken for a follow-up and searched
-# together with the question before it. One lease, 59 pairs (bge-m3, 2026-10-06): follow-ups
-# of 9 to 11 characters reached the floor on 6 of 15 alone and 15 of 15 joined, and after a
-# question on another matter on 8 of 20 alone and 0 of 20 joined. Full questions of 15
-# characters or more are searched alone: joined, a new topic kept the lease on 10 of 12.
-# data/eval/reports/chat_pipeline/context-budget-2026-10-06/followup-scores.json.
 FOLLOW_UP_CHARS = 12
 
 
@@ -479,143 +333,27 @@ def _case_documents(user_input):
             for hit in found.get("results", []) if hit.get("quote") and hit["score"] >= CASE_DOCUMENT_MIN_SCORE]
 
 
-# The status line while legal_rag works on a stage (Orchestrator.handle announces them).
-STAGE_TEXT = {"analyze": "질문 분석 중", "search": "법령·판례 검색 중", "write": "답변 작성 중",
-              "verify": "근거 확인 중", "rewrite": "근거가 맞지 않아 다시 쓰는 중",
-              "assess": "쟁점·사실·근거 평가 중", "research": "부족한 근거 추가 검색 중"}
-
-
-def _stream_event(event):
-    """The SSE event for a /v1/chat/stream line other than the response."""
-    if event["type"] == "stage":
-        return {'type': 'thought', 'content': STAGE_TEXT.get(event["stage"], event["stage"])}
-    if event["type"] == "draft":
-        return {'type': 'draft', 'content': event["text"]}
-    return {'type': 'draft_reset'}
-
-
 def _pilot_stream(stream, pilot):
-    """Persist the terminal event and history once, before delivery; finish after disconnect."""
-    disconnected = False
-    finished = False
-    try:
-        for line in stream:
-            event = json.loads(line[len("data: "):])
-            if event["type"] in ("final_response", "error") and not finished:
-                pilot_requests.finish(get_db(), session["user_id"], pilot["key"], pilot["request_id"],
-                                      _conversation(), event)
-                finished = True
-            if not disconnected:
-                try:
-                    yield line
-                except GeneratorExit:
-                    disconnected = True
-    finally:
-        if not finished:
-            pilot_requests.finish(get_db(), session["user_id"], pilot["key"], pilot["request_id"],
-                                  _conversation(), {"type": "error", "content": "파일럿 요청 처리가 중단되었습니다."})
+    return chat_streaming.pilot_stream(
+        stream, pilot, get_db=get_db, user_id=session["user_id"],
+        conversation=_conversation(), pilot_requests_mod=pilot_requests,
+    )
 
 
 def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect=False):
-    """Stream a chat turn as SSE events; legal_rag's /v1/chat/stream writes the answer.
-
-    The service retrieves, generates and verifies, and names each stage as it starts; the
-    status line shows it (STAGE_TEXT). While its model writes, the analysis
-    comes through as `draft` events, unverified: the browser shows them only as a
-    labelled draft and drops them when the answer arrives. Only that final answer
-    passes both citation checks and is stored. There is no fallback to a local model:
-    an answer that skipped verification must not look like one that passed it.
-    """
-    left = False  # the browser closed the stream during the draft
-    try:
-        legal_rag_url = os.getenv("LEGAL_RAG_URL", "").strip()
-        if not legal_rag_url:
-            yield _sse({'type': 'error', 'content': LEGAL_BACKEND_UNSET})
-            return
-
-        if len(user_input) > MESSAGE_MAX_CHARS:
-            yield _sse({'type': 'error', 'content': MESSAGE_TOO_LONG})
-            return
-
-        # POST /chat stored this message before the stream began, so an earlier turn makes more than one.
-        fixed = None if pilot else _fixed_reply(user_input, len(get_chat_history_from_db(session["user_id"], _conversation())) > 1)
-        if fixed is None:
-            # A canned reply calls no model, so only a real turn uses the daily quota.
-            quota_result = reserve_ai_request()
-            if not quota_result.allowed:
-                yield _sse({'type': 'error', 'content': 'Daily AI request quota exceeded.', 'error': 'daily_ai_quota_exceeded', 'limit': quota_result.limit})
-                return
-            yield _sse({'type': 'thought', 'content': '질문 확인 중'})
-            documents = [dict(PILOT_DOCUMENT)] if pilot else _case_documents(user_input)
-            if documents:
-                yield _sse({'type': 'thought', 'content': f'사건 자료 {len(documents)}건 참고'})
-            case = None if pilot else _pinned_case()
-            if case:
-                yield _sse({'type': 'thought', 'content': f"붙인 판례 참고: {case['title']}"})
-            body = None
-            policy_kwargs = {"policy_scope": {"profile": "lease_review_v1", "matter_id": "fictional-lease-1",
-                             "issue_id": pilot["issue_id"]}, "request_id": pilot["request_id"]} if pilot else {}
-            for event in legal_backend.ask(legal_rag_url, user_input, _legal_conversation_id(), documents,
-                                           pinned=[case["chunk_id"]] if case else (),
-                                           workspace=session["user_id"], **policy_kwargs):
-                if event["type"] == "response":
-                    body = event["body"]
-                elif not left:
-                    try:
-                        yield _sse(_stream_event(event))
-                    except GeneratorExit:
-                        left = True
-                        if cancel_on_disconnect:
-                            return
-                        # A reload mid-turn on GET /chat: finish without sending so the reply is still stored.
-            chat_response, sources = legal_backend.render(body, documents)
-            questions = legal_backend.questions(body)
-            if not left:
-                status = {"withheld": "판단 보류 · 미해결 사항 확인", "clarification": "추가 사실 확인 필요",
-                          "rejected": "답변 근거 확인 불가"}.get(body.get("kind"), f'근거 {len(sources)}건 확인')
-                yield _sse({'type': 'thought', 'content': status})
-            # Second check on the shown text, whatever the service's verifier decided. It reads
-            # the full evidence; the source cards carry only an excerpt. Of the user's documents it
-            # reads what they cite by name; their own clause numbers vouch only for a bare 제5조.
-            # What the last answers cited (prior_refs) may be repeated, as the service allows.
-            document_citations = [citation for d in documents for citation in named_citations(d["text"])]
-            evidence_texts = [user_input, *document_citations, *body.get("prior_refs", [])] + legal_backend.evidence_texts(body)
-            missing = unsupported_citations(chat_response, evidence_texts, own_clauses=[d["text"] for d in documents])
-            chat_response = annotate_figures(annotate_unsupported(chat_response, missing))
-        else:
-            chat_response, sources, questions = fixed, [], []
-
-        if not pilot:
-            add_chat_message_to_db(session["user_id"], "assistant", chat_response, _conversation(), sources)
-        if left:
-            return
-        yield _sse({
-            "type": "final_response",
-            "chat_response": chat_response,
-            "sources": sources,
-            "questions": questions,
-        })
-
-    except GeneratorExit:
-        left = True
-        return
-    except legal_backend.LegalBackendUnavailable as error:
-        # Type names only: an exception's text can quote the user's message or a document.
-        logging.error("legal_rag /v1/chat is unavailable (%s)", error.__cause__ and type(error.__cause__).__name__)
-        if not pilot:
-            add_chat_message_to_db(session["user_id"], "assistant", LEGAL_BACKEND_DOWN, _conversation())
-        if not left:
-            yield _sse({'type': 'error', 'content': LEGAL_BACKEND_DOWN})
-    except Exception as error:
-        logging.error("Chat processing failed (%s)", type(error).__name__)
-        error_response_content = "An error occurred while processing your request. Please check server logs."
-        if not pilot:
-            add_chat_message_to_db(session["user_id"], "assistant", error_response_content, _conversation())
-        if not left:
-            yield _sse({'type': 'error', 'content': error_response_content})
-    finally:
-        if not left:
-            yield _sse({'type': 'stream_end'})
+    return chat_streaming.generate_legal_response_stream(
+        user_input,
+        user_id=session["user_id"],
+        conversation=_conversation(),
+        legal_conversation_id=_legal_conversation_id(),
+        get_db=get_db,
+        reserve_ai_request=reserve_ai_request,
+        case_documents=_case_documents,
+        pinned_case=_pinned_case,
+        legal_backend_mod=legal_backend,
+        pilot=pilot,
+        cancel_on_disconnect=cancel_on_disconnect,
+    )
 
 
 @app.route('/')
@@ -707,12 +445,9 @@ def _normal_chat_stream(data, cancel_on_disconnect=False):
     if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", request_id):
         abort(400, description="invalid_input")
     user_id = session["user_id"]
-    rows = get_db().execute("SELECT COUNT(*) FROM chat_history WHERE user_id=?", (user_id,)).fetchone()[0]
-    if rows + 2 > CHAT_ROWS_PER_BROWSER:
+    if chat_store.count_user_rows(get_db(), user_id) + 2 > CHAT_ROWS_PER_BROWSER:
         return jsonify({"error": "workspace_storage_limit"}), 429
-    inserted = get_db().execute("INSERT OR IGNORE INTO chat_requests VALUES (?, ?)", (user_id, request_id))
-    if inserted.rowcount != 1:
-        get_db().rollback()
+    if not chat_store.claim_chat_request(get_db(), user_id, request_id):
         return jsonify({"error": "duplicate_request"}), 409
     add_chat_message_to_db(user_id, "user", user_input, _conversation())
     return Response(stream_with_context(_generate_legal_response_stream(user_input, cancel_on_disconnect=cancel_on_disconnect)),
@@ -852,9 +587,7 @@ def delete_conversation():
         except legal_backend.LegalBackendUnavailable as error:
             logging.error("Consultation deletion failed (%s)", error)
             return jsonify({"error": CONSULTATION_NOT_DELETED}), 502
-    conn = get_db()
-    conn.execute('DELETE FROM chat_history WHERE user_id=? AND conversation=?', (user_id, conversation))
-    conn.commit()
+    chat_store.delete_conversation_rows(get_db(), user_id, conversation)
     session["cases"] = [(key, value) for key, value in dict(session.get("cases") or []).items() if key != _case_key()]
     _open_new_conversation()
     return jsonify(_chat_state())
