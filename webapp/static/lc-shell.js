@@ -25,10 +25,6 @@ window.LC = window.LC || {};
   LC.esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   LC.pct = n => Math.round(n * 100) + '%';
 
-  LC.pill = on =>
-    'flex:none;white-space:nowrap;padding:3px 9px;border-radius:999px;border:1px solid ' + (on ? a : '#e6e2da') +
-    ';background:' + (on ? '#eaf1f7' : '#fff') + ';color:' + (on ? a : '#6e757e') + ';font-size:11px;cursor:pointer';
-
   LC.chip = on =>
     'display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:0;background:' +
     (on ? '#eaf1f7' : 'transparent') + ';color:' + (on ? a : '#3b4048') + ';font-size:12.5px;font-weight:' + (on ? '600' : '400') + ';cursor:pointer';
@@ -40,17 +36,11 @@ window.LC = window.LC || {};
   const ICONS = {
     plus:   '<path d="M12 5v14M5 12h14"/>',
     send:   '<path d="M12 19V5M5 12l7-7 7 7"/>',
-    mic:    '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     check:  '<path d="M5 12l4 4L19 6"/>',
     alert:  '<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
-    up:     '<path d="M7 11l5-5 5 5M12 6v13"/>',
-    down:   '<path d="M17 13l-5 5-5-5M12 18V5"/>',
     doc:    '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
-    book:   '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
     upload: '<path d="M12 16V4M6 10l6-6 6 6"/><path d="M4 20h16"/>',
-    print:  '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
-    chart:  '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     stop:   '<rect x="6" y="6" width="12" height="12" rx="2"/>',
     panel:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
     copy:   '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -61,11 +51,9 @@ window.LC = window.LC || {};
     '<svg width="' + (size || 14) + '" height="' + (size || 14) + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') +
     '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;display:block">' + (ICONS[name] || '') + '</svg>';
 
-  LC.sectionLabel = t => '<div style="font-size:10px;font-weight:600;letter-spacing:.14em;color:#99a0a8">' + LC.esc(t) + '</div>';
-
   LC.pageHeader = (title, note) => `
-<div style="display:flex;flex-direction:column;gap:5px">
-  <div style="font-family:var(--font-serif);font-size:21px;font-weight:700;letter-spacing:-.02em">${LC.esc(title)}</div>
+<div class="lc-col" style="gap:5px">
+  <div class="lc-page-title">${LC.esc(title)}</div>
   <div style="font-size:13px;color:var(--ink-3)">${LC.esc(note)}</div>
 </div>`;
 
@@ -84,15 +72,15 @@ window.LC = window.LC || {};
   };
 
   LC.matterList = () => !LC.MATTERS.length ? '' : `
-<div style="display:flex;flex-direction:column;gap:4px">
-  <div style="padding:0 8px 4px">${LC.sectionLabel('상담')}</div>
+<div class="lc-col" style="gap:4px">
+  <div class="lc-label" style="padding:0 8px 4px">상담</div>
   ${LC.MATTERS.map((c, i) => `
   <button class="lc-matter${LC.S.activeMatter === i ? ' is-active' : ''}" data-act="pickMatter" data-key="${i}">
-    <div style="display:flex;align-items:center;gap:7px;min-width:0">
-      <span style="width:7px;height:7px;flex:none;border-radius:50%;background:${c.live ? a : '#d5d0c7'};display:inline-block"></span>
-      <span style="font-size:13px;font-weight:${LC.S.activeMatter === i ? '600' : '500'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${LC.esc(c.title)}</span>
+    <div class="lc-row" style="gap:7px;min-width:0">
+      <span class="lc-dot" style="background:${c.live ? a : '#d5d0c7'}"></span>
+      <span class="lc-trunc" style="font-size:13px;font-weight:${LC.S.activeMatter === i ? '600' : '500'}">${LC.esc(c.title)}</span>
     </div>
-    <div style="display:flex;gap:6px;padding-left:14px;font-size:11px;color:var(--ink-4)"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
+    <div class="lc-row" style="gap:6px;padding-left:14px;font-size:11px;color:var(--ink-4)"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
   </button>`).join('')}
 </div>`;
 
@@ -117,11 +105,11 @@ window.LC = window.LC || {};
   </nav>
   <a class="lc-ksearch" href="cases.html">
     ${LC.icon('search', 13, '#99a0a8')}
-    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">사건, 법령, 판례 검색</span>
+    <span class="lc-trunc">사건, 법령, 판례 검색</span>
     <span class="lc-kbd">⌘K</span>
   </a>
   <div class="lc-top-right">
-    <div style="display:flex;align-items:center;gap:6px">
+    <div class="lc-row" style="gap:6px">
       <span style="font-size:11px;color:var(--ink-4)">글자</span>
       <div class="lc-seg">
         ${['작게','보통','크게'].map(k => `<button class="lc-seg-btn${LC.S.scale === k ? ' is-on' : ''}" data-act="scale" data-key="${k}">${k}</button>`).join('')}
@@ -142,28 +130,28 @@ window.LC = window.LC || {};
     const emptyReady = `
     <div style="flex:1;overflow-y:auto">
       <div class="lc-rail-empty">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)">${LC.icon('shield', 15, a)} 근거 패널</span>
-          <button class="lc-link" data-act="toggleRail" style="border:0;background:transparent;padding:0;font-size:11px;color:var(--ink-4);cursor:pointer">닫기</button>
+        <div class="lc-between" style="gap:8px">
+          <span class="lc-row" style="gap:6px;font-size:13px;font-weight:600;color:var(--ink)">${LC.icon('shield', 15, a)} 근거 패널</span>
+          <button class="lc-link lc-btn-muted" data-act="toggleRail">닫기</button>
         </div>
         <div style="font-size:12.5px;line-height:1.65;color:var(--ink-3)">답변에 인용된 법령·판례와 내 문서가 여기에 번호와 함께 표시됩니다.</div>
-        <div style="display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid var(--border-sub);font-size:11.5px;color:var(--ink-3)">
-          <div style="display:flex;align-items:center;gap:6px">${LC.icon('check', 12, '#2e7d47')} 답변 전 조문·사건번호 대조 검증</div>
-          <div style="display:flex;align-items:center;gap:6px">${LC.icon('check', 12, '#2e7d47')} 인용 번호 클릭 시 근거 원문 하이라이트</div>
-          <div style="display:flex;align-items:center;gap:6px">${LC.icon('doc', 12, a)} 내 문서 ${LC.DOCS.length}건 연결됨</div>
+        <div class="lc-col" style="gap:6px;padding-top:4px;border-top:1px solid var(--border-sub);font-size:11.5px;color:var(--ink-3)">
+          <div class="lc-row" style="gap:6px">${LC.icon('check', 12, '#2e7d47')} 답변 전 조문·사건번호 대조 검증</div>
+          <div class="lc-row" style="gap:6px">${LC.icon('check', 12, '#2e7d47')} 인용 번호 클릭 시 근거 원문 하이라이트</div>
+          <div class="lc-row" style="gap:6px">${LC.icon('doc', 12, a)} 내 문서 ${LC.DOCS.length}건 연결됨</div>
         </div>
       </div>
     </div>`;
     return `
 <aside class="lc-rail${LC.S.railOpen ? '' : ' is-closed'}">
-  <div style="display:flex;flex-direction:column;height:100%;min-height:0">
+  <div class="lc-col" style="gap:0;height:100%;min-height:0">
     ${list.length ? `
-    <div style="flex:none;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">
+    <div class="lc-col" style="flex:none;padding:16px 20px 0;gap:12px">
+      <div class="lc-between" style="align-items:baseline">
         <span style="font-size:13px;font-weight:600">왜 이렇게 답했나요</span>
-        <span style="display:flex;align-items:center;gap:8px">
+        <span class="lc-row">
           <span style="font-size:11px;color:var(--ink-4)">근거 ${LC.SOURCES.length}건</span>
-          <button class="lc-link" data-act="toggleRail" style="border:0;background:transparent;padding:0;font-size:11px;color:var(--ink-4);cursor:pointer">닫기</button>
+          <button class="lc-link lc-btn-muted" data-act="toggleRail">닫기</button>
         </span>
       </div>
       ${kinds.length > 2 ? `
@@ -172,23 +160,23 @@ window.LC = window.LC || {};
       </div>` : ''}
     </div>
 
-    <div id="knowledgeSources" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px">
+    <div id="knowledgeSources" class="lc-col" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px;gap:9px">
       ${list.map(s => `
       <div class="lc-src-card${LC.S.activeSource === s.id ? ' is-active' : ''}" data-source-id="${LC.esc(s.id)}">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <span style="display:flex;align-items:center;gap:6px">
+        <div class="lc-between">
+          <span class="lc-row" style="gap:6px">
             <span class="lc-src-num">[${LC.esc(s.id)}]</span>
-            <span style="font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--ink-4)">${LC.esc(s.kind)}</span>
+            <span class="lc-label" style="letter-spacing:.12em">${LC.esc(s.kind)}</span>
           </span>
-          ${s.score == null ? '' : `<span style="display:flex;align-items:center;gap:7px">
+          ${s.score == null ? '' : `<span class="lc-row" style="gap:7px">
             ${LC.bar(s.score)}
-            <span style="font-family:var(--font-mono);font-size:10.5px;color:${a}">${LC.pct(s.score)}</span>
+            <span class="lc-mono" style="font-size:10.5px">${LC.pct(s.score)}</span>
           </span>`}
         </div>
         <div style="font-size:var(--fs-sm);font-weight:600;line-height:1.5">${LC.esc(s.title)}</div>
-        <div style="font-size:var(--fs-sm);line-height:1.7;color:var(--ink-3);text-wrap:pretty;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden">${LC.esc(s.quote)}</div>
+        <div class="lc-clamp" style="font-size:var(--fs-sm);line-height:1.7;color:var(--ink-3);white-space:pre-wrap;-webkit-line-clamp:6">${LC.esc(s.quote)}</div>
         <div style="display:flex;gap:10px;padding-top:2px">
-          <button class="lc-link" data-act="viewSource" data-key="${LC.esc(s.id)}" style="background:transparent;border:0;padding:0;font-size:11.5px;font-weight:500;color:${a};cursor:pointer">${s.kind === '내 문서' ? '원문 보기' : '전문 보기'}</button>
+          <button class="lc-link lc-btn-link" data-act="viewSource" data-key="${LC.esc(s.id)}">${s.kind === '내 문서' ? '원문 보기' : '전문 보기'}</button>
         </div>
       </div>`).join('')}
     </div>` : emptyReady}
@@ -209,14 +197,14 @@ window.LC = window.LC || {};
     return `
 <div class="lc-modal-bg" data-act="closeReader">
   <div class="lc-modal" data-act="readerBody" role="dialog" aria-modal="true" aria-label="${LC.esc(r.title)}">
-    <div style="flex:none;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border)">
-      <div style="display:flex;flex-direction:column;gap:5px;min-width:0">
-        <span style="font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--ink-4)">${LC.esc(r.kind)}</span>
+    <div class="lc-between" style="flex:none;align-items:flex-start;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border)">
+      <div class="lc-col" style="gap:5px;min-width:0">
+        <span class="lc-label">${LC.esc(r.kind)}</span>
         <span style="font-family:var(--font-serif);font-size:16.5px;font-weight:700;line-height:1.5">${LC.esc(r.title)}</span>
       </div>
-      <div style="flex:none;display:flex;align-items:center;gap:14px">
-        ${r.state === 'ready' ? (r.isOwnDoc ? `<a class="lc-link" href="documents.html" style="font-size:12px;color:${a}">사건 자료 관리</a>` : `<button class="lc-link" data-act="readerJump" style="background:transparent;border:0;padding:0;font-size:12px;color:${a};cursor:pointer">인용한 부분으로</button>`) : ''}
-        <button class="lc-link" data-act="closeReader" style="background:transparent;border:0;padding:0;font-size:12px;color:var(--ink-3);cursor:pointer">닫기</button>
+      <div class="lc-row" style="flex:none;gap:14px">
+        ${r.state === 'ready' ? (r.isOwnDoc ? `<a class="lc-link" href="documents.html" style="font-size:12px">사건 자료 관리</a>` : `<button class="lc-link lc-btn-link" data-act="readerJump" style="font-size:12px">인용한 부분으로</button>`) : ''}
+        <button class="lc-link lc-btn-muted" data-act="closeReader" style="font-size:12px;color:var(--ink-3)">닫기</button>
       </div>
     </div>
     <div id="readerText">${body}</div>
@@ -253,12 +241,12 @@ window.LC = window.LC || {};
   };
 
   LC.traceBlock = () => `
-<button class="lc-link" data-act="toggleTrace" style="display:flex;align-items:center;justify-content:space-between;padding:0;border:0;background:transparent;font-size:10px;letter-spacing:.16em;color:#9aa0a5;cursor:pointer">
+<button class="lc-link lc-between lc-btn-muted" data-act="toggleTrace" style="font-size:10px;letter-spacing:.16em">
   <span>처리 과정</span><span>${LC.S.traceOpen ? '−' : '+'}</span>
 </button>
 ${LC.S.traceOpen ? `
-<div id="thoughtsLog" style="display:flex;flex-direction:column;gap:5px;max-height:124px;overflow-y:auto;padding:11px 13px;border-radius:10px;background:#faf9f6;border:1px solid #f0ede7">
-  ${(LC.S.traceLines.length ? LC.S.traceLines : LC.TRACE_FALLBACK).map(l => `<div style="font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.65;color:#767d83">${LC.esc(l)}</div>`).join('')}
+<div id="thoughtsLog" class="lc-col" style="gap:5px;max-height:124px;overflow-y:auto;padding:11px 13px;border-radius:10px;background:var(--surface-sub);border:1px solid var(--border-sub)">
+  ${(LC.S.traceLines.length ? LC.S.traceLines : LC.TRACE_FALLBACK).map(l => `<div class="lc-log-line">${LC.esc(l)}</div>`).join('')}
 </div>` : ''}`;
 
   /* ---------- 렌더 ---------- */
@@ -317,7 +305,6 @@ ${LC.reader()}
     pickMatter: k => { LC.S.activeMatter = Number(k); },
     refreshKb: () => { LC.fetchKnowledgeBaseStatus(); return false; },
     clearKb: () => { LC.clearKnowledgeBase(); return false; },
-    print: () => { window.print(); return false; },
     viewSource: k => {
       const s = LC.SOURCES.find(x => x.id === k);
       if (s) LC.openSource(s);

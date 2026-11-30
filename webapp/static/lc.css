@@ -163,6 +163,30 @@ button[data-act]:focus-visible, a:focus-visible, textarea:focus-visible, input:f
 .lc-outline:hover { border-color: var(--accent-border) !important; color: var(--accent) !important; }
 .lc-tab:hover { color: var(--ink-2) !important; }
 
+/* Shared Layout & Control Utilities */
+.lc-row { display: flex; align-items: center; gap: 8px; }
+.lc-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lc-col { display: flex; flex-direction: column; gap: 8px; }
+.lc-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px 32px; }
+.lc-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-mono { font-family: var(--font-mono); font-size: 11px; color: var(--accent); }
+.lc-label { font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--ink-4); }
+.lc-meta { font-size: 11.5px; color: var(--ink-3); }
+.lc-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; display: inline-block; }
+.lc-page-title { font-family: var(--font-serif); font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.lc-btn-primary { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 11px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; box-shadow: var(--sh-sm); }
+.lc-btn-link { background: transparent; border: 0; padding: 0; font-size: 11.5px; font-weight: 500; color: var(--accent); cursor: pointer; }
+.lc-btn-muted { background: transparent; border: 0; padding: 0; font-size: 11px; color: var(--ink-4); cursor: pointer; }
+.lc-btn-sub { flex: 1; padding: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 11px; color: var(--ink-3); cursor: pointer; }
+.lc-btn-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+.lc-btn-icon.is-stop { background: var(--danger); }
+.lc-banner { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 10px; font-size: 12px; color: var(--ink-2); }
+.lc-empty-box { padding: 44px; border: 1px dashed var(--border); border-radius: 14px; background: var(--surface); font-size: 13px; line-height: 1.8; color: var(--ink-3); text-align: center; }
+.lc-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+.lc-doc-row { display: grid; grid-template-columns: 1fr 116px 88px 110px; gap: 12px; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border-sub); font-size: var(--fs-body); }
+.lc-doc-head { padding: 12px 20px; background: var(--surface-sub); font-size: 10.5px; font-weight: 600; letter-spacing: .12em; color: var(--ink-4); }
+.lc-log-line { font-family: var(--font-mono); font-size: 10.5px; line-height: 1.65; color: var(--ink-3); }
+
 /* Responsive Breakpoints */
 @media (max-width: 1100px) {
   .lc-grid { grid-template-columns: 216px minmax(0, 1fr) auto; }

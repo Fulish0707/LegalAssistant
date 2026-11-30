@@ -28,15 +28,15 @@
     LC.MATTERS = LC.consultations({ conversations: P.conversations, conversation: P.conversation }, title());
     LC.S.activeMatter = LC.MATTERS.findIndex(c => c.live);
     return `
-<div style="display:flex;flex-direction:column;gap:18px;height:100%;min-height:0">
-  <button class="lc-primary" data-act="newCase" style="display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border:0;border-radius:10px;background:${a};color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(22,24,29,.08)">${LC.icon('plus', 14, '#fff')} 새 상담</button>
+<div class="lc-col" style="gap:18px;height:100%;min-height:0">
+  <button class="lc-primary lc-btn-primary" data-act="newCase">${LC.icon('plus', 14, '#fff')} 새 상담</button>
   ${LC.matterList()}
-  ${P.extra.length ? `<button class="lc-link" data-act="deleteCase" style="align-self:flex-start;margin:-10px 8px 0;padding:0;border:0;background:transparent;font-size:11.5px;color:#99a0a8;text-decoration:underline;cursor:pointer">이 상담 삭제</button>` : ''}
-  <div style="margin-top:auto;display:flex;flex-direction:column;gap:4px;padding-top:12px;border-top:1px solid #efece5">
-    <div style="padding:0 8px 4px;font-size:10px;font-weight:600;letter-spacing:.14em;color:#99a0a8">사건 자료</div>
-    <a class="lc-ghost" href="documents.html" style="display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;padding:9px 10px;border-radius:10px;font-size:12.5px;color:#3b4048;text-decoration:none">
-      <span style="display:flex;align-items:center;gap:8px">${LC.icon('doc', 14, '#6e757e')}계약서 · 자료 관리</span>
-      <span style="font-family:ui-monospace,Menlo,monospace;font-size:10.5px;padding:1px 6px;border-radius:999px;background:#f0ede6;color:#6e757e">${LC.DOCS.length}</span>
+  ${P.extra.length ? `<button class="lc-link lc-btn-muted" data-act="deleteCase" style="align-self:flex-start;margin:-10px 8px 0;font-size:11.5px;text-decoration:underline">이 상담 삭제</button>` : ''}
+  <div class="lc-col" style="margin-top:auto;gap:4px;padding-top:12px;border-top:1px solid var(--border-sub)">
+    <div class="lc-label" style="padding:0 8px 4px">사건 자료</div>
+    <a class="lc-ghost lc-between" href="documents.html" style="gap:9px;width:100%;padding:9px 10px;border-radius:10px;font-size:12.5px;color:var(--ink-2)">
+      <span class="lc-row">${LC.icon('doc', 14, '#6e757e')}계약서 · 자료 관리</span>
+      <span class="lc-mono" style="font-size:10.5px;padding:1px 6px;border-radius:999px;background:var(--surface-warm);color:var(--ink-3)">${LC.DOCS.length}</span>
     </a>
   </div>
 </div>`;
@@ -63,8 +63,8 @@
           ${SUGGESTIONS.map(s => `
           <button type="button" class="lc-starter-card" data-act="prompt" data-key="${esc(s.q)}">
             <span class="lc-tag">${esc(s.tag)}</span>
-            <span style="font-size:13px;font-weight:500;line-height:1.55;color:#16181d">${esc(s.q)}</span>
-            <span style="display:flex;align-items:center;gap:4px;font-size:11px;color:#6e757e">바로 입력 ${LC.icon('arrow', 12, '#6e757e')}</span>
+            <span style="font-size:13px;font-weight:500;line-height:1.55;color:var(--ink)">${esc(s.q)}</span>
+            <span class="lc-row" style="gap:4px;font-size:11px;color:var(--ink-3)">바로 입력 ${LC.icon('arrow', 12, '#6e757e')}</span>
           </button>`).join('')}
         </div>
       </div>`;
@@ -110,7 +110,7 @@
     <div style="display:flex;justify-content:flex-start">
       <div class="lc-brief">
         <div class="lc-brief-head">
-          <span style="display:flex;align-items:center;gap:7px;font-weight:600;color:#3b4048">
+          <span class="lc-row" style="gap:7px;font-weight:600;color:var(--ink-2)">
             <span style="width:18px;height:18px;border-radius:5px;background:${a};color:#fff;font-family:var(--font-serif);font-size:10px;display:inline-flex;align-items:center;justify-content:center">法</span>
             ${label}
             ${verified ? `<span class="lc-badge-ok">${LC.icon('check', 11, '#2e7d47')} 근거 ${LC.SOURCES.length}건 검증</span>` : ''}
@@ -130,15 +130,15 @@
     return `
 ${P.extra.length || P.thinking || LC.DOCS.length ? `
 <div class="lc-chat-bar">
-  <div style="display:flex;align-items:baseline;gap:10px;min-width:0">
-    <div style="font-family:var(--font-serif);font-size:15.5px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(title())}</div>
-    <div style="flex:none;font-size:11.5px;color:#6e757e;white-space:nowrap">사건 자료 ${LC.DOCS.length}건</div>
+  <div class="lc-row" style="align-items:baseline;gap:10px;min-width:0">
+    <div class="lc-trunc" style="font-family:var(--font-serif);font-size:15.5px;font-weight:700;letter-spacing:-.01em">${esc(title())}</div>
+    <div class="lc-meta" style="flex:none;white-space:nowrap">사건 자료 ${LC.DOCS.length}건</div>
   </div>
 </div>` : ''}
 
-<div style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column">
-  <div id="thread" style="flex:1;min-height:0;overflow-y:auto;padding:24px 28px 14px">
-    <div style="max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:18px">
+<div class="lc-col" style="gap:0;flex:1;min-height:0;overflow:hidden">
+  <div id="thread" class="lc-scroll" style="padding:24px 28px 14px">
+    <div class="lc-col" style="max-width:740px;margin:0 auto;gap:18px">
       ${P.extra.length || P.thinking ? '' : emptyState()}
 
       ${P.extra.map((m, i) => m.role === 'user'
@@ -147,18 +147,18 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       ).join('')}
 
       ${!P.thinking && P.questions.length ? `
-      <div style="display:flex;flex-direction:column;gap:7px">
-        <div style="font-size:11.5px;color:#6e757e">아래 질문에 답하시면 사건에 맞춰 더 좁혀서 안내합니다</div>
-        ${P.questions.map(q => `<button class="lc-outline" data-act="answer" data-key="${esc(q)}" style="text-align:left;padding:10px 14px;border:1px solid ${P.answering === q ? a : '#e6e2da'};border-radius:11px;background:#fff;font-size:13px;line-height:1.6;color:#3b4048;cursor:pointer">${esc(q)}</button>`).join('')}
+      <div class="lc-col" style="gap:7px">
+        <div class="lc-meta">아래 질문에 답하시면 사건에 맞춰 더 좁혀서 안내합니다</div>
+        ${P.questions.map(q => `<button class="lc-outline" data-act="answer" data-key="${esc(q)}" style="text-align:left;padding:10px 14px;border:1px solid ${P.answering === q ? a : 'var(--border)'};border-radius:11px;background:#fff;font-size:13px;line-height:1.6;color:var(--ink-2);cursor:pointer">${esc(q)}</button>`).join('')}
       </div>` : ''}
 
       ${P.thinking && P.writing ? `
-      <div style="display:flex;justify-content:flex-start"><div class="lc-draft"><div style="margin-bottom:8px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#99a0a8">작성 중 · 검증 전</div><span id="draftText">${esc(shownDraft())}</span></div></div>` : ''}
+      <div style="display:flex;justify-content:flex-start"><div class="lc-draft"><div style="margin-bottom:8px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--ink-4)">작성 중 · 검증 전</div><span id="draftText">${esc(shownDraft())}</span></div></div>` : ''}
 
       ${P.thinking ? `
       <div class="lc-status-bar">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0">
-          <span id="statusText" style="font-family:ui-monospace,Menlo,monospace;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(stageText)}</span>
+        <div class="lc-row" style="gap:10px;min-width:0">
+          <span id="statusText" class="lc-mono lc-trunc" style="font-size:11.5px;color:inherit">${esc(stageText)}</span>
           <span style="color:${a};animation:lpb 1s infinite">●</span>
         </div>
         <button type="button" class="lc-stop" data-act="stop">중단</button>
@@ -168,39 +168,39 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
   </div>
 
   <div class="lc-composer-dock">
-    <div style="max-width:740px;margin:0 auto;display:flex;flex-direction:column;gap:7px">
+    <div class="lc-col" style="max-width:740px;margin:0 auto;gap:7px">
       ${P.pinned ? `
-      <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#eaf1f7;border:1px solid #c9d9e8;font-size:12px;color:#3b4048">
-        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">붙인 판례: <b style="font-weight:600">${esc(P.pinned.title)}</b> · 검색에서 고른 대목을 매 답변의 근거에 넣습니다</span>
-        <button class="lc-link" data-act="detachCase" style="flex:none;border:0;background:transparent;font-size:11.5px;color:${a};cursor:pointer">떼기</button>
+      <div class="lc-banner" style="background:var(--accent-soft);border:1px solid var(--accent-border)">
+        <span class="lc-trunc" style="flex:1;min-width:0">붙인 판례: <b style="font-weight:600">${esc(P.pinned.title)}</b> · 검색에서 고른 대목을 매 답변의 근거에 넣습니다</span>
+        <button class="lc-link lc-btn-link" data-act="detachCase" style="flex:none">떼기</button>
       </div>` : ''}
       ${P.answering ? `
-      <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#f0ede6;font-size:12px;color:#3b4048">
-        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">답하는 질문: ${esc(P.answering)}</span>
-        <button class="lc-ghost" data-act="cancelAnswer" title="취소" style="border:0;background:transparent;color:#6e757e;cursor:pointer">✕</button>
+      <div class="lc-banner" style="background:var(--surface-warm)">
+        <span class="lc-trunc" style="flex:1;min-width:0">답하는 질문: ${esc(P.answering)}</span>
+        <button class="lc-ghost lc-btn-muted" data-act="cancelAnswer" title="취소" style="font-size:12px;color:var(--ink-3)">✕</button>
       </div>` : ''}
       <div class="lc-composer">
         <textarea id="userInput" rows="2" placeholder="${P.answering ? '답을 적어 주세요.' : '상황을 적어주시면 법령과 판례를 찾아 설명해 드립니다.'}">${esc(P.draft)}</textarea>
         <div class="lc-composer-bar">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap">
-            <button type="button" class="lc-outline" data-act="upload" title="자료 첨부" style="height:30px;display:inline-flex;align-items:center;gap:5px;padding:0 10px;border:1px solid #e6e2da;border-radius:8px;background:#faf9f6;font-size:11.5px;color:#3b4048;cursor:pointer">${LC.icon('plus', 13)} 자료 첨부${LC.DOCS.length ? ` (${LC.DOCS.length})` : ''}</button>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#6e757e;cursor:pointer"><input type="checkbox" id="pilotOptIn" ${P.pilot ? 'checked' : ''} ${P.thinking ? 'disabled' : ''}> 가상 계약 검토 파일럿</label>
-            ${P.pilot ? `<label style="font-size:11.5px;color:#6e757e">쟁점 <select id="pilotIssue" ${P.thinking ? 'disabled' : ''} style="border:1px solid #e6e2da;border-radius:6px;padding:2px 6px;background:#fff;color:#3b4048">
+          <div class="lc-row" style="gap:10px;min-width:0;flex-wrap:wrap">
+            <button type="button" class="lc-outline lc-row" data-act="upload" title="자료 첨부" style="height:30px;gap:5px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sub);font-size:11.5px;color:var(--ink-2);cursor:pointer">${LC.icon('plus', 13)} 자료 첨부${LC.DOCS.length ? ` (${LC.DOCS.length})` : ''}</button>
+            <label class="lc-row lc-meta" style="gap:5px;cursor:pointer"><input type="checkbox" id="pilotOptIn" ${P.pilot ? 'checked' : ''} ${P.thinking ? 'disabled' : ''}> 가상 계약 검토 파일럿</label>
+            ${P.pilot ? `<label class="lc-meta">쟁점 <select id="pilotIssue" ${P.thinking ? 'disabled' : ''} style="border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:#fff;color:var(--ink-2)">
               <option value="rent-deduction" ${P.pilotIssue === 'rent-deduction' ? 'selected' : ''}>보증금에서 월세 공제</option>
               <option value="clause-explanation" ${P.pilotIssue === 'clause-explanation' ? 'selected' : ''}>특약 설명</option>
             </select></label>` : ''}
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex:none">
-            <span style="font-size:11px;color:#99a0a8">Enter 전송</span>
+          <div class="lc-row" style="flex:none">
+            <span style="font-size:11px;color:var(--ink-4)">Enter 전송</span>
             ${P.thinking
-              ? `<button type="button" class="lc-primary" id="sendButton" data-act="stop" title="생성 중단" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:#a63a35;color:#fff;cursor:pointer">${LC.icon('stop', 14, '#fff')}</button>`
-              : `<button type="button" class="lc-primary" id="sendButton" data-act="send" title="전송 (Enter)" style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:${a};color:#fff;cursor:pointer">${LC.icon('send', 16, '#fff')}</button>`}
+              ? `<button type="button" class="lc-primary lc-btn-icon is-stop" id="sendButton" data-act="stop" title="생성 중단">${LC.icon('stop', 14, '#fff')}</button>`
+              : `<button type="button" class="lc-primary lc-btn-icon" id="sendButton" data-act="send" title="전송 (Enter)">${LC.icon('send', 16, '#fff')}</button>`}
           </div>
         </div>
       </div>
-      ${P.pilot ? `<div style="padding:8px 11px;border-radius:9px;background:#faf9f6;border:1px solid #efece5;font-size:11.5px;line-height:1.55;color:#6e757e">고정된 가상 계약만 사용하며 업로드 자료·붙인 판례는 사용하지 않습니다. 실제 사건의 법적 결론을 검증하는 기능이 아닙니다. 쟁점당 확인 질문 1회, 요청당 추가 검색 1회로 제한됩니다. 서버 재시작 시 상담 식별자가 바뀌어 예산이 이어지지 않습니다.
+      ${P.pilot ? `<div class="lc-meta" style="padding:8px 11px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border-sub);line-height:1.55">고정된 가상 계약만 사용하며 업로드 자료·붙인 판례는 사용하지 않습니다. 실제 사건의 법적 결론을 검증하는 기능이 아닙니다. 쟁점당 확인 질문 1회, 요청당 추가 검색 1회로 제한됩니다. 서버 재시작 시 상담 식별자가 바뀌어 예산이 이어지지 않습니다.
       <details style="margin-top:4px"><summary style="cursor:pointer">사용할 가상 계약 보기</summary>가상 주택 임대차계약. 기간 2027-01-01부터 2028-12-31까지. 보증금 20,000,000원, 월 차임 700,000원. 특약: 임차인이 중도 퇴거하면 새 임차인이 들어올 때까지 차임을 부담하고, 임대인은 보증금에서 이를 공제할 수 있다. 별도의 중도 종료 합의는 계약서에 없음.</details></div>` : ''}
-      <div style="font-size:11px;color:#99a0a8;text-align:center">법령·판례를 근거로 답변합니다 · 중요한 결정 전에는 근거 원문과 전문가 확인이 필요합니다</div>
+      <div style="font-size:11px;color:var(--ink-4);text-align:center">법령·판례를 근거로 답변합니다 · 중요한 결정 전에는 근거 원문과 전문가 확인이 필요합니다</div>
     </div>
   </div>
 </div>
@@ -211,10 +211,10 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
     return LC.evidenceRail({
       tab: P.railTab,
       footer: `
-<div style="flex:none;border-top:1px solid #f0ede7;padding:14px 18px;display:flex;flex-direction:column;gap:8px">
-  <div style="display:flex;align-items:center;gap:6px">
-    <button class="lc-outline" data-act="refreshKb" id="refreshKnowledgeButton" style="flex:1;padding:6px;border:1px solid #e6e3dd;border-radius:8px;background:#fff;font-size:11px;color:#767d83;cursor:pointer">지식베이스 새로고침</button>
-    <button class="lc-outline" data-act="clearKb" id="clearKnowledgeButton" style="flex:1;padding:6px;border:1px solid #e6e3dd;border-radius:8px;background:#fff;font-size:11px;color:#767d83;cursor:pointer">비우기</button>
+<div class="lc-col" style="flex:none;border-top:1px solid var(--border-sub);padding:14px 18px">
+  <div class="lc-row" style="gap:6px">
+    <button class="lc-outline lc-btn-sub" data-act="refreshKb" id="refreshKnowledgeButton">지식베이스 새로고침</button>
+    <button class="lc-outline lc-btn-sub" data-act="clearKb" id="clearKnowledgeButton">비우기</button>
   </div>
   ${LC.traceBlock()}
 </div>`
@@ -342,7 +342,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
     const log = document.getElementById('thoughtsLog');
     if (log && typeof document.createElement === 'function') {
       const row = document.createElement('div');
-      row.style.cssText = 'font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.65;color:#767d83';
+      row.className = 'lc-log-line';
       row.textContent = line;
       log.appendChild(row);
       log.scrollTop = log.scrollHeight;

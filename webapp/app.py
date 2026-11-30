@@ -154,28 +154,26 @@ def close_connection(exception):
 
 def init_db():
     print("Attempting to initialize database...")
-    with app.app_context(): # Operations outside a request need an app context for get_db
-        conn = get_db()
-        ensure_database_schema(conn)
+    with app.app_context():
+        ensure_database_schema(get_db())
         print("Database initialized successfully.")
-        # No need to close here, teardown_appcontext will handle it if get_db was called
-        # For standalone init, explicitly closing is safer if not within app context management
-        # but since we used `with app.app_context()`, `close_connection` will be triggered.
 
 
 def get_chat_history_from_db(user_id, conversation=0):
-    conn = get_db()
-    c = conn.cursor()
-    c.execute('SELECT role, content FROM chat_history WHERE user_id=? AND conversation=? ORDER BY id ASC', (user_id, conversation))
-    rows = c.fetchall()
+    rows = get_db().execute(
+        'SELECT role, content FROM chat_history WHERE user_id=? AND conversation=? ORDER BY id ASC',
+        (user_id, conversation),
+    ).fetchall()
     return [{"role": row["role"], "content": row["content"]} for row in rows]
+
 
 def add_chat_message_to_db(user_id, role, content, conversation=0, sources=None):
     """`sources` are an answer's source cards; a message that is not an answer has none."""
     conn = get_db()
-    c = conn.cursor()
-    c.execute('INSERT INTO chat_history (user_id, role, content, conversation, sources) VALUES (?, ?, ?, ?, ?)',
-              (user_id, role, content, conversation, None if sources is None else json.dumps(sources, ensure_ascii=False)))
+    conn.execute(
+        'INSERT INTO chat_history (user_id, role, content, conversation, sources) VALUES (?, ?, ?, ?, ?)',
+        (user_id, role, content, conversation, None if sources is None else json.dumps(sources, ensure_ascii=False)),
+    )
     conn.commit()
 
 def get_latest_sources_from_db(user_id, conversation=0):
@@ -206,8 +204,7 @@ def clear_all_chat_history():
 
 def clear_chat_history_in_db(user_id):
     conn = get_db()
-    c = conn.cursor()
-    c.execute('DELETE FROM chat_history WHERE user_id=?', (user_id,))
+    conn.execute('DELETE FROM chat_history WHERE user_id=?', (user_id,))
     conn.commit()
     print("Chat history cleared for the active browser workspace.")
 
@@ -538,20 +535,19 @@ def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect
 
 
 @app.route('/')
+@app.route('/chatbot.html')
 def index():
-    return render_template('chatbot.html')
+    return render_template('page.html', title='상담', script='lc-chat.js')
 
-@app.route('/chatbot.html') 
-def chatbot_page_explicit():
-    return render_template('chatbot.html')
 
 @app.route('/documents.html')
 def documents_page():
-    return render_template('documents.html')
+    return render_template('page.html', title='사건 자료', script='lc-docs.js')
+
 
 @app.route('/cases.html')
 def cases_page():
-    return render_template('cases.html')
+    return render_template('page.html', title='판례 검색', script='lc-cases.js')
 
 LLM_PROBE_TIMEOUT_SECONDS = 1.0
 
@@ -603,24 +599,29 @@ def health():
 
     return jsonify(payload)
 
+def _parse_chat_message(data):
+    """Validate chat JSON payload; returns `(user_input, None)` or `(None, error_response)`."""
+    user_input = data.get('message')
+    if not user_input:
+        return None, (jsonify({"error": "No message provided"}), 400)
+    if len(user_input) > MESSAGE_MAX_CHARS:
+        return None, (jsonify({"error": MESSAGE_TOO_LONG}), 400)
+    return user_input, None
+
+
 @app.route('/chat', methods=['GET', 'POST'])
 def chat():
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
-        user_input = data.get('message')
-
-        if not user_input:
-            return jsonify({"error": "No message provided"}), 400
-        if len(user_input) > MESSAGE_MAX_CHARS:
-            return jsonify({"error": MESSAGE_TOO_LONG}), 400
+        user_input, err = _parse_chat_message(data)
+        if err:
+            return err
 
         if data.get("pilot") is True:
             request_id = data.get("request_id")
             if (data.get("issue_id") not in PILOT_ISSUES or not isinstance(request_id, str)
                     or not request_id.strip() or len(request_id) > 128):
                 return jsonify({"error": "파일럿 쟁점과 요청 식별자를 확인해 주세요."}), 400
-            # Set in POST, before SSE headers are sent. The GET can replay this exact request.
-            # SERVER_START remains part of the consultation identity: restart starts a new scope.
             try:
                 pilot_requests.submit(get_db(), session["user_id"], _case_key(), request_id,
                                       user_input, data["issue_id"], _conversation())
@@ -629,28 +630,16 @@ def chat():
             session["pilot_turn"] = {"key": _case_key(), "issue_id": data["issue_id"], "request_id": request_id}
         else:
             session.pop("pilot_turn", None)
-
-        if data.get("pilot") is not True:
             add_chat_message_to_db(session["user_id"], "user", user_input, _conversation())
-        # The POST request now just acknowledges receipt.
-        # The actual processing and streaming will be triggered by the frontend's GET request.
         return jsonify({"status": "message_received_ok", "message": "Proceed to connect to SSE for response."})
 
     elif request.method == 'GET':
-        # For SSE, data comes from query parameters
         user_input = request.args.get('message')
-
         if not user_input:
-            # SSE requires a specific format for errors if connection is established
             def error_stream():
-                yield f"data: {json.dumps({'type': 'error', 'content': 'No message provided in SSE request.'})}\n\n"
-                yield f"data: {json.dumps({'type': 'stream_end'})}\n\n"
+                yield _sse({'type': 'error', 'content': 'No message provided in SSE request.'})
+                yield _sse({'type': 'stream_end'})
             return Response(stream_with_context(error_stream()), mimetype='text/event-stream')
-
-        # Note: The user message for this GET request is NOT added to DB here,
-        # as the POST request should have already handled it.
-        # If GET is called without a preceding POST, this could lead to inconsistencies
-        # in chat history if not handled carefully. The current frontend flow (POST then GET) is assumed.
 
         pilot = None
         requested_id = request.args.get("request_id")
@@ -670,7 +659,6 @@ def chat():
             stream = _pilot_stream(stream, pilot)
         return Response(stream_with_context(stream), mimetype='text/event-stream')
 
-    # Fallback to satisfy type checkers: ensure the route always returns a valid response
     return jsonify({"error": "Invalid request method."}), 405
 
 
@@ -680,11 +668,9 @@ def chat_stream():
     data = request.get_json(silent=True) or {}
     if data.get("pilot") is True:
         return jsonify({"error": "파일럿 요청은 /chat을 사용해 주세요."}), 400
-    user_input = data.get('message')
-    if not user_input:
-        return jsonify({"error": "No message provided"}), 400
-    if len(user_input) > MESSAGE_MAX_CHARS:
-        return jsonify({"error": MESSAGE_TOO_LONG}), 400
+    user_input, err = _parse_chat_message(data)
+    if err:
+        return err
     session.pop("pilot_turn", None)
     add_chat_message_to_db(session["user_id"], "user", user_input, _conversation())
     return Response(stream_with_context(_generate_legal_response_stream(user_input, cancel_on_disconnect=True)),
@@ -835,10 +821,7 @@ def delete_knowledge_base_source_route():
 #################################################
 UPLOAD_FOLDER = os.path.join(REPO_ROOT, 'uploads')
 ALLOWED_EXTENSIONS_OCR = {'png', 'jpg', 'jpeg', 'txt', 'pdf', 'docx'}
-
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
-
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 def allowed_file(filename, allowed_extensions):
