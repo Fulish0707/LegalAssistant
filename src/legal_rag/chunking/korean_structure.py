@@ -97,6 +97,9 @@ def _MARKER_AT_START(marker: str, line: str) -> bool:
     return rest == "" or rest[0] in " \t:.：<[【"
 
 
+_FIGURE_TAIL = re.compile(r"(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?%)\s*(?:원|달러|엔|유로)?$")
+
+
 def _is_heading_title(title: str) -> bool:
     """Section headings are short noun phrases; a numbered *sentence* is body text.
 
@@ -104,7 +107,12 @@ def _is_heading_title(title: str) -> bool:
     like a section heading. Sentences end in a verb ending plus a period; headings do not.
     """
     title = title.strip()
-    return 0 < len(title) <= MAX_HEADING_CHARS and not title.endswith((".", "다", "요"))
+    return (
+        0 < len(title) <= MAX_HEADING_CHARS
+        and not title.endswith((".", "다", "요"))
+        and not title.startswith(("(날짜)", "(금액)"))
+        and _FIGURE_TAIL.search(title) is None
+    )
 
 PREAMBLE_HEADING = "주문·청구취지"
 

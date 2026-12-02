@@ -8,7 +8,7 @@ from collections import Counter
 import pytest
 
 from legal_rag.chunking.imported import ChunkingOptions, chunk_imported_document
-from legal_rag.chunking.roles import ROLE_LABELS
+from legal_rag.chunking.roles import ROLE_LABELS, section_role
 from legal_rag.schemas import DocumentType, SourceRef
 from legal_rag.schemas.documents import ImportedDocument
 
@@ -219,3 +219,53 @@ class TestMergedHeaderRange:
         from legal_rag.chunking.imported import _range
 
         assert _range("1. 기초사실 > 가", "가") == "1. 기초사실 > 가"
+
+
+class TestSectionRoles:
+    @pytest.mark.parametrize(
+        "headings,expected",
+        [
+            (["4. 판단", "나. 관련법리"], "legal_rule"),
+            (["2. 관련 법령"], "statute_excerpt"),
+            (["나. 관계 법령"], "statute_excerpt"),
+            (["법령의 적용"], "statute_excerpt"),
+            (["나. 관계 법령–다. 관련 법리"], "legal_rule"),
+            (["3. 판단", "가. 원고의 주장에 대하여"], "finding"),
+            (["3. 이 사건 출원발명이 특허를 받을 수 있는지 여부", "다. 대비결과 종합"], "finding"),
+            (["3. 이 사건 출원발명의 진보성 부정 여부", "나. 소결론"], "finding"),
+            (["3. 손해배상책임의 범위", "본문"], "finding"),
+            (["2. 청구원인"], "finding"),
+            (["판단", "나. 피고들의 상계 항변 부분"], "finding"),
+            (["피고의 상계 항변"], "party_claim"),
+            (["3. 이 사건 재심판정의 위법 여부", "가. 원고 주장의 요지"], "party_claim"),
+            (["1. 사건의 개요와 심판의 대상"], "facts"),
+            (["2. 심판대상"], "facts"),
+            (["1. 처분의 경위"], "facts"),
+            (["4. 결론"], "order"),
+        ],
+    )
+    def test_stage15_role_classification(self, headings, expected):
+        assert section_role(headings) == expected
+
+
+class TestTailStatuteAppendix:
+    def test_post_statute_appendix_unknown_chunks_become_statute_excerpt(self):
+        text = (
+            "원고의 청구를 기각한다.\n"
+            "1. 처분의 경위\n" + ("처분의 경위 내용이다. " * 40) + "\n"
+            "2. 판단\n" + ("원고의 주장은 이유 없다. " * 40) + "\n"
+            "관계 법령\n"
+            "산업재해보상보험법 제37조\n" + ("조문 본문 내용이다. " * 60) + "\n"
+            "1. 소음성 난청의 인정기준\n" + ("별표 시행령 세부 기준이다. " * 60) + "\n"
+        )
+        chunks, report = chunk_imported_document(_document(text, "judgment"), "admin-v2", OPTS)
+        assert report.parsed
+        assert all(len(c.text) <= OPTS.max_chars for c in chunks)
+        by_sec = [(c.metadata.section, c.metadata.section_role, c.text) for c in chunks]
+        assert any(role == "finding" and sec and "판단" in sec for sec, role, _ in by_sec)
+        tail = [(sec, role, txt) for sec, role, txt in by_sec if sec and ("관계 법령" in sec or "소음성 난청" in sec)]
+        assert len(tail) >= 2
+        assert all(role == "statute_excerpt" for _, role, _ in tail)
+        assert all(f"[역할: {ROLE_LABELS['statute_excerpt']}]" in txt.splitlines()[0] for _, _, txt in tail)
+        letters = re.compile(r"[0-9A-Za-z가-힣]")
+        assert not (Counter(letters.findall(text)) - Counter(letters.findall("".join(c.text for c in chunks))))

@@ -163,6 +163,21 @@ class TestNumberedParsing:
     def test_unstructured_text_returns_none(self):
         assert parse_structure("평범한 문단입니다.\n두 번째 문단입니다.\n", "judgment") is None
 
+    def test_figure_or_masked_numbered_lines_stay_in_body(self):
+        text = (
+            "1. 기초사실\n"
+            "가. 차량 내역\n"
+            "3. 5톤 3,490,000\n"
+            "4. (금액)\n"
+            "2. 판단\n"
+            "원고의 청구는 이유 있다.\n"
+        )
+        parsed = parse_structure(text, "judgment")
+        assert parsed is not None
+        assert [s.heading for s in parsed.sections] == ["1. 기초사실", "2. 판단"]
+        assert "3. 5톤 3,490,000" in parsed.sections[0].children[0].body
+        _coverage(parsed, text)
+
 
 class TestInterpretationParsing:
     def test_markers_become_sections(self):

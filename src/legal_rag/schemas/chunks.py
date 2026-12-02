@@ -29,7 +29,16 @@ class ChunkMetadata(_Frozen):
     legal_domain: str | None = None
     effective_date: date | None = None
     section: str | None = None
-    section_role: Literal["party_claim", "finding", "legal_rule", "facts", "order", "mixed", "unknown"] = "unknown"
+    section_role: Literal[
+        "party_claim",
+        "finding",
+        "legal_rule",
+        "statute_excerpt",
+        "facts",
+        "order",
+        "mixed",
+        "unknown",
+    ] = "unknown"
 
 
 class Chunk(_Frozen):
