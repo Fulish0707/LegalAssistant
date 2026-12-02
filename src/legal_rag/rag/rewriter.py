@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from legal_rag.llm import ChatModel, Message
+from legal_rag.llm.cancel import TurnCancelled
 from legal_rag.llm.prompts import load_prompt
 from legal_rag.schemas import QueryAnalysis, RetrievalFilters, RewrittenQueries, citation_kind
 
@@ -29,6 +30,8 @@ class QueryRewriter:
                 )
                 if isinstance(response.parsed, RewrittenQueries):
                     queries += response.parsed.search_queries
+            except TurnCancelled:
+                raise
             except Exception:
                 pass
         deduped = list(dict.fromkeys(query.strip() for query in queries if query and query.strip()))

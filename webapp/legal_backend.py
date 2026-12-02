@@ -9,6 +9,8 @@ import ipaddress
 import json
 import os
 import re
+import socket
+import threading
 from urllib.parse import urlsplit
 
 import httpx
@@ -81,6 +83,67 @@ def forget(base_url, workspace, conversation_id=None):
         raise LegalBackendUnavailable("history_delete_failed") from error
 
 
+_active_lock = threading.Lock()
+_active_streams = {}
+
+
+class TurnCancelled(Exception):
+    """Raised when an active browser turn is cancelled by client disconnect or Stop."""
+
+
+def has_active_workspace(workspace):
+    """Return True if any non-pilot `/v1/chat/stream` call is active for `workspace`."""
+    with _active_lock:
+        return bool(_active_streams.get(workspace))
+
+
+def _shutdown_response_socket(response):
+    """Interrupt blocking socket reads inside `response.iter_lines()` on Linux."""
+    cur = getattr(response, "stream", None)
+    for _ in range(8):
+        if isinstance(cur, socket.socket):
+            try:
+                cur.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            return
+        nxt = None
+        for attr in ("_sock", "_network_stream", "_connection", "_httpcore_stream", "_stream"):
+            val = getattr(cur, attr, None)
+            if val is not None and val is not cur:
+                nxt = val
+                break
+        if nxt is None:
+            return
+        cur = nxt
+
+
+def cancel_workspace(workspace):
+    """Abort any non-pilot upstream `/v1/chat/stream` calls owned by `workspace`."""
+    with _active_lock:
+        active = list(_active_streams.get(workspace, ()))
+    for response, flag in active:
+        flag.set()
+        _shutdown_response_socket(response)
+        try:
+            response.close()
+        except Exception:
+            pass
+    return bool(active)
+
+
+def cancel_remote(base_url, workspace):
+    """Best-effort synchronous cancel notification to `legal_rag` before Turn 2 arrives."""
+    try:
+        response = httpx.post(base_url.rstrip("/") + "/v1/workspace/cancel",
+                              headers=_headers(base_url, workspace), timeout=2.0)
+        if response.status_code == 200:
+            return bool(response.json().get("cancelled"))
+        return False
+    except Exception:
+        return False
+
+
 def ask(base_url, message, conversation_id, documents=(), pinned=(), *, workspace, policy_scope=None, request_id=None):
     """One chat turn, read as it streams. Yields the service's {"type": "stage" | "draft" | "draft_reset"}
     events, then {"type": "response", "body": <the /v1/chat body>}.
@@ -95,20 +158,42 @@ def ask(base_url, message, conversation_id, documents=(), pinned=(), *, workspac
         payload["user_documents"] = [{"name": document["name"][:200], "text": document["text"]} for document in documents]
     if pinned:
         payload["pinned_chunk_ids"] = list(pinned)
+    cancel_flag = threading.Event() if policy_scope is None else None
     try:
         with httpx.stream("POST", endpoint, json=payload, headers=_headers(base_url, workspace), timeout=TIMEOUT) as response:
             response.raise_for_status()
-            for line in response.iter_lines():
-                if not line:
-                    continue
-                event = json.loads(line)
-                if event["type"] == "error":
-                    raise LegalBackendUnavailable("the service failed the turn")
-                yield event
-                if event["type"] == "response":
-                    return
-    except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            entry = (response, cancel_flag) if cancel_flag is not None else None
+            if entry is not None:
+                with _active_lock:
+                    _active_streams.setdefault(workspace, set()).add(entry)
+            try:
+                for line in response.iter_lines():
+                    if cancel_flag is not None and cancel_flag.is_set():
+                        raise TurnCancelled()
+                    if not line:
+                        continue
+                    event = json.loads(line)
+                    if event["type"] == "error":
+                        raise LegalBackendUnavailable("the service failed the turn")
+                    yield event
+                    if event["type"] == "response":
+                        return
+            finally:
+                if entry is not None:
+                    with _active_lock:
+                        bucket = _active_streams.get(workspace)
+                        if bucket is not None:
+                            bucket.discard(entry)
+                            if not bucket:
+                                _active_streams.pop(workspace, None)
+    except TurnCancelled:
+        raise
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as error:
+        if cancel_flag is not None and cancel_flag.is_set():
+            raise TurnCancelled() from error
         raise LegalBackendUnavailable("chat_service_failed") from error
+    if cancel_flag is not None and cancel_flag.is_set():
+        raise TurnCancelled()
     raise LegalBackendUnavailable("the stream ended without an answer")
 
 

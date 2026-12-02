@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from legal_rag.llm import ChatModel, Message
+from legal_rag.llm.cancel import TurnCancelled
 from legal_rag.llm.prompts import load_prompt
 from legal_rag.schemas import QueryAnalysis, Turn
 from legal_rag.textutil.refs import extract_case_refs, extract_statute_refs
@@ -24,6 +25,8 @@ class QueryAnalyzer:
                 temperature=0.0,
             )
             base = response.parsed if isinstance(response.parsed, QueryAnalysis) else QueryAnalysis()
+        except TurnCancelled:
+            raise
         except Exception:  # the deterministic pass is always available
             base = QueryAnalysis()
         # The model sees earlier answers and copies their articles and case numbers. A reference

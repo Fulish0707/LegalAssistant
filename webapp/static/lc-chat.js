@@ -508,6 +508,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       stop: () => {
         if (!P.thinking) return false;
         if (abortCtrl) { abortCtrl.abort(); abortCtrl = null; }
+        (LC.secureFetch || fetch)('/chat/cancel', { method: 'POST' }).catch(() => {});
         P.thinking = false;
         P.writing = '';
         P.extra.push({ role: 'agent', text: '답변 생성을 중단했습니다.' });

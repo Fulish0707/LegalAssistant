@@ -15,7 +15,9 @@ from langchain_config import (
 )
 from functools import wraps
 import logging
-from threading import BoundedSemaphore
+import select
+import socket
+from threading import BoundedSemaphore, Event, Lock, Thread
 
 from chat_replies import (
     CHAT_ROWS_PER_BROWSER,
@@ -211,28 +213,130 @@ def quota_exceeded_response(result: QuotaResult):
 _work_slots = BoundedSemaphore(2)
 _conversation_slots = BoundedSemaphore(1)
 _upload_slots = BoundedSemaphore(1)
+_cancelling_lock = Lock()
+_active_turns = {}
+_cancelling_turns = set()
 
 
-def limited_work(function, slots=_work_slots):
+def _register_turn(user_id, token):
+    with _cancelling_lock:
+        _active_turns.setdefault(user_id, set()).add(token)
+
+
+def _unregister_turn(user_id, token):
+    with _cancelling_lock:
+        bucket = _active_turns.get(user_id)
+        if bucket is not None:
+            bucket.discard(token)
+            if not bucket:
+                _active_turns.pop(user_id, None)
+        _cancelling_turns.discard(token)
+
+
+def _has_cancelling():
+    with _cancelling_lock:
+        return bool(_cancelling_turns)
+
+
+def _cancel_active_turn(user_id):
+    with _cancelling_lock:
+        turns = list(_active_turns.get(user_id, ()))
+        for token in turns:
+            _cancelling_turns.add(token)
+    legal_rag_url = os.getenv("LEGAL_RAG_URL", "").strip()
+    remote = legal_backend.cancel_remote(legal_rag_url, user_id) if legal_rag_url else False
+    local = legal_backend.cancel_workspace(user_id)
+    return bool(turns) or local or remote
+
+
+def _watch_client_disconnect(environ, user_id, done):
+    sock = environ.get("werkzeug.socket") or getattr(getattr(environ.get("wsgi.input"), "raw", None), "_sock", None)
+    if not isinstance(sock, socket.socket):
+        return
+    try:
+        if sock.fileno() < 0:
+            return
+    except Exception:
+        return
+
+    def watch():
+        try:
+            while not done.is_set():
+                if sock.fileno() < 0:
+                    if not done.is_set():
+                        _cancel_active_turn(user_id)
+                    return
+                readable, _, _ = select.select([sock], [], [], 0.05)
+                if done.is_set():
+                    return
+                if not readable:
+                    continue
+                try:
+                    peeked = sock.recv(1, socket.MSG_PEEK)
+                except OSError:
+                    peeked = b""
+                if peeked == b"":
+                    if not done.is_set():
+                        _cancel_active_turn(user_id)
+                    return
+        except Exception:
+            pass
+
+    Thread(target=watch, daemon=True).start()
+
+
+def _releasing_stream(iterable, release_fn):
+    try:
+        for chunk in iterable:
+            yield chunk
+    finally:
+        if hasattr(iterable, "close"):
+            try:
+                iterable.close()
+            except Exception:
+                pass
+        release_fn()
+
+
+def limited_work(function, slots=_work_slots, *, grace_check=None):
     @wraps(function)
     def guarded(*args, **kwargs):
-        if not slots.acquire(blocking=False):
+        acquired = slots.acquire(timeout=5.0) if (grace_check and grace_check()) else slots.acquire(blocking=False)
+        if not acquired:
             abort(429, description="service_busy")
+
+        release_lock = Lock()
+        released = False
+        turn_info = None
+
+        def release_once(info=None):
+            nonlocal released
+            with release_lock:
+                if released:
+                    return
+                released = True
+            target = info if info is not None else turn_info
+            slots.release()
+            if target is not None:
+                _unregister_turn(*target)
+
         try:
             response = make_response(function(*args, **kwargs))
+            turn_info = getattr(g, "_cancellable_turn", None)
         except BaseException:
-            slots.release()
+            release_once(getattr(g, "_cancellable_turn", None))
             raise
         if response.is_streamed:
-            response.call_on_close(slots.release)
+            response.response = _releasing_stream(response.response, release_once)
+            response.call_on_close(release_once)
         else:
-            slots.release()
+            release_once(turn_info)
         return response
     return guarded
 
 
 def conversation_work(function):
-    return limited_work(function, _conversation_slots)
+    return limited_work(function, _conversation_slots, grace_check=_has_cancelling)
 
 
 def upload_work(function):
@@ -340,7 +444,7 @@ def _pilot_stream(stream, pilot):
     )
 
 
-def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect=False):
+def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect=False, on_finish=None):
     return chat_streaming.generate_legal_response_stream(
         user_input,
         user_id=session["user_id"],
@@ -353,6 +457,7 @@ def _generate_legal_response_stream(user_input, pilot=None, cancel_on_disconnect
         legal_backend_mod=legal_backend,
         pilot=pilot,
         cancel_on_disconnect=cancel_on_disconnect,
+        on_finish=on_finish,
     )
 
 
@@ -450,7 +555,13 @@ def _normal_chat_stream(data, cancel_on_disconnect=False):
     if not chat_store.claim_chat_request(get_db(), user_id, request_id):
         return jsonify({"error": "duplicate_request"}), 409
     add_chat_message_to_db(user_id, "user", user_input, _conversation())
-    return Response(stream_with_context(_generate_legal_response_stream(user_input, cancel_on_disconnect=cancel_on_disconnect)),
+    done = Event() if cancel_on_disconnect else None
+    if done is not None:
+        _register_turn(user_id, done)
+        g._cancellable_turn = (user_id, done)
+        _watch_client_disconnect(request.environ, user_id, done)
+    return Response(stream_with_context(_generate_legal_response_stream(
+                        user_input, cancel_on_disconnect=cancel_on_disconnect, on_finish=done.set if done else None)),
                     mimetype='text/event-stream', headers={"X-Accel-Buffering": "no"})
 
 
@@ -496,6 +607,13 @@ def chat_stream():
     if data.get("pilot") is True:
         return jsonify({"error": "파일럿 요청은 /chat을 사용해 주세요."}), 400
     return _normal_chat_stream(data, cancel_on_disconnect=True)
+
+
+@app.route('/chat/cancel', methods=['POST'])
+def chat_cancel():
+    """Cancel an in-flight non-pilot turn for the caller's browser workspace."""
+    _cancel_active_turn(session["user_id"])
+    return jsonify({"ok": True})
 
 def _from_legal_backend(lookup, asked, missing):
     """Answer a page's read of the legal corpus: `lookup(url, asked, workspace=...)` as JSON, or the error to show."""

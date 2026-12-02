@@ -12,6 +12,7 @@ the user's own words from the window are joined instead (data/eval/condense_fact
 from __future__ import annotations
 
 from legal_rag.llm import ChatModel, Message
+from legal_rag.llm.cancel import TurnCancelled
 from legal_rag.llm.prompts import load_prompt
 from legal_rag.schemas import StandaloneQuestion, Turn
 from legal_rag.textutil.refs import extract_case_refs, extract_statute_refs
@@ -38,6 +39,8 @@ class QueryCondenser:
                 response_schema=StandaloneQuestion,
                 temperature=0.0,
             )
+        except TurnCancelled:
+            raise
         except Exception:  # the unchanged message is always a usable query
             return message
         question = response.parsed.question.strip() if isinstance(response.parsed, StandaloneQuestion) else ""

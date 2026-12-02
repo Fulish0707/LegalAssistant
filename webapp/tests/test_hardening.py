@@ -117,3 +117,64 @@ class HardeningTests(ChatStreamBase):
 
         self.assertTrue(state["closed"])
         self.assertEqual(state["iterations"], 1)
+
+    def test_post_chat_cancel_requires_csrf_and_cancels_workspace(self):
+        self.as_browser("cancel-route-browser")
+        self.assertEqual(self.client.post("/chat/cancel", without_csrf=True).status_code, 403)
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://127.0.0.1:8000"}), \
+                mock.patch.object(self.app_module.legal_backend, "cancel_remote", return_value=True) as cancel_remote, \
+                mock.patch.object(self.app_module.legal_backend, "cancel_workspace", return_value=True) as cancel_local:
+            response = self.client.post("/chat/cancel")
+        self.assertEqual((response.status_code, response.json), (200, {"ok": True}))
+        cancel_remote.assert_called_once_with("http://127.0.0.1:8000", "cancel-route-browser")
+        cancel_local.assert_called_once_with("cancel-route-browser")
+
+    def test_turn_cancelled_does_not_store_backend_down_error(self):
+        self.as_browser("cancelled-history-browser")
+        ask = mock.Mock(side_effect=self.app_module.legal_backend.TurnCancelled())
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
+                mock.patch.object(self.app_module.legal_backend, "ask", ask):
+            response = self.client.post("/chat/stream", json={"message": "해고 문의", "request_id": "d" * 32}, buffered=True)
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        self.assertNotIn('"error"', body)
+        self.assertNotIn('"stream_end"', body)
+        with self.app_module.app.app_context():
+            history = self.app_module.get_chat_history_from_db("cancelled-history-browser")
+        self.assertEqual([m["role"] for m in history], ["user"])
+
+    def test_double_cancel_keeps_cancelling_state_until_turn_unregisters(self):
+        from threading import Event
+
+        token = Event()
+        self.app_module._register_turn("double-cancel-browser", token)
+        try:
+            with mock.patch.object(self.app_module.legal_backend, "cancel_workspace", side_effect=[True, False]):
+                self.assertTrue(self.app_module._cancel_active_turn("double-cancel-browser"))
+                self.assertTrue(self.app_module._has_cancelling())
+                # Second call (e.g. from socket disconnect watcher) must not clear cancelling state prematurely.
+                self.assertTrue(self.app_module._cancel_active_turn("double-cancel-browser"))
+                self.assertTrue(self.app_module._has_cancelling())
+        finally:
+            self.app_module._unregister_turn("double-cancel-browser", token)
+        self.assertFalse(self.app_module._has_cancelling())
+
+    def test_exhausted_stream_releases_slot_even_without_response_close(self):
+        self.as_browser("exhausted-stream-browser")
+        with mock.patch.dict(os.environ, {"LEGAL_RAG_URL": "http://legal:8000"}), \
+                mock.patch.object(self.app_module.legal_backend, "ask",
+                                  return_value=iter([{"type": "response", "body": backend_answer()}])):
+            response = self.client.post(
+                "/chat/stream",
+                json={"message": "해고 문의", "request_id": "e" * 32},
+                buffered=False,
+            )
+            chunks = list(response.response)
+            self.assertTrue(any(b"final_response" in chunk for chunk in chunks))
+            # Do NOT call response.close() — simulating Werkzeug skipping close on ConnectionResetError.
+            self.assertFalse(self.app_module._has_cancelling())
+            self.assertEqual(self.app_module._active_turns, {})
+            acquired = self.app_module._conversation_slots.acquire(blocking=False)
+            self.assertTrue(acquired)
+            if acquired:
+                self.app_module._conversation_slots.release()
