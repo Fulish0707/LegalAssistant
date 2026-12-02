@@ -20,6 +20,8 @@ class RequestSecurity:
         self.slots = BoundedSemaphore(api.max_concurrent_requests)
         self.lock = Lock()
         self.windows = OrderedDict()
+        self._active_cancels: dict[str, set] = {}
+        self._cancelling = set()
 
     def authenticate(self, request):
         key = self.api.service_token.get_secret_value() if self.api.service_token else ""
@@ -45,9 +47,45 @@ class RequestSecurity:
                 raise HTTPException(429, "rate_limit_exceeded")
             self.windows[owner] = (bucket, count + 1)
 
+    def register_cancel(self, owner: str, token) -> None:
+        with self.lock:
+            self._active_cancels.setdefault(owner, set()).add(token)
+
+    def unregister_cancel(self, owner: str, token) -> None:
+        with self.lock:
+            bucket = self._active_cancels.get(owner)
+            if bucket is not None:
+                bucket.discard(token)
+                if not bucket:
+                    self._active_cancels.pop(owner, None)
+            self._cancelling.discard(token)
+
+    def cancel_owner(self, owner: str) -> bool:
+        with self.lock:
+            tokens = list(self._active_cancels.get(owner, ()))
+            for token in tokens:
+                self._cancelling.add(token)
+        for token in tokens:
+            token.set()
+        return bool(tokens)
+
+    def mark_cancelling(self, event):
+        with self.lock:
+            self._cancelling.add(event)
+        event.set()
+
+    def clear_cancelling(self, event):
+        with self.lock:
+            self._cancelling.discard(event)
+
+    def acquire_slot(self, grace_seconds: float = 5.0) -> bool:
+        with self.lock:
+            cancelling = bool(self._cancelling)
+        return self.slots.acquire(timeout=grace_seconds) if cancelling else self.slots.acquire(blocking=False)
+
     @contextmanager
     def work(self):
-        if not self.slots.acquire(blocking=False):
+        if not self.acquire_slot():
             raise HTTPException(429, "service_busy")
         try:
             yield

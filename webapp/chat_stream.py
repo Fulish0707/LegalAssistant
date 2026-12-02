@@ -54,8 +54,13 @@ def generate_legal_response_stream(
     legal_backend_mod,
     pilot=None,
     cancel_on_disconnect=False,
+    on_finish=None,
 ):
     """Stream a chat turn as SSE events; legal_rag's /v1/chat/stream writes the answer."""
+    class _NeverCancelled(Exception):
+        pass
+
+    turn_cancelled = getattr(legal_backend_mod, "TurnCancelled", _NeverCancelled)
     left = False  # the browser closed the stream during the draft
     try:
         legal_rag_url = os.getenv("LEGAL_RAG_URL", "").strip()
@@ -137,6 +142,9 @@ def generate_legal_response_stream(
     except GeneratorExit:
         left = True
         return
+    except turn_cancelled:
+        left = True
+        return
     except legal_backend_mod.LegalBackendUnavailable as error:
         # Type names only: an exception's text can quote the user's message or a document.
         logging.error("legal_rag /v1/chat is unavailable (%s)", error.__cause__ and type(error.__cause__).__name__)
@@ -152,5 +160,7 @@ def generate_legal_response_stream(
         if not left:
             yield sse_event({"type": "error", "content": error_response_content})
     finally:
+        if on_finish is not None:
+            on_finish()
         if not left:
             yield sse_event({"type": "stream_end"})

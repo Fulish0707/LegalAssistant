@@ -402,3 +402,69 @@ class ServiceAuthenticationTests(unittest.TestCase):
         with mock.patch.object(legal_backend.httpx, "stream", network):
             with self.assertRaisesRegex(legal_backend.LegalBackendUnavailable, "service_tls_required"):
                 list(legal_backend.ask("http://legal.example:8000", "q", "c", workspace=WORKSPACE))
+
+    def test_cancel_workspace_closes_active_stream_and_ignores_pilot(self):
+        import threading
+
+        started = threading.Event()
+        closed = {"normal": False, "pilot": False}
+
+        class BlockingStream(httpx.SyncByteStream):
+            def __init__(self, key):
+                self.key = key
+                self.stop = threading.Event()
+
+            def __iter__(self):
+                yield json.dumps({"type": "stage", "stage": "search"}).encode() + b"\n"
+                if self.key == "normal":
+                    started.set()
+                    self.stop.wait(2.0)
+                else:
+                    yield json.dumps({"type": "response", "body": ANSWER}).encode() + b"\n"
+
+            def close(self):
+                closed[self.key] = True
+                self.stop.set()
+
+        client = httpx.Client(transport=httpx.MockTransport(
+            lambda req: httpx.Response(
+                200,
+                stream=BlockingStream("pilot" if b"policy_scope" in req.content else "normal"),
+            )
+        ))
+        with mock.patch.object(legal_backend.httpx, "stream", client.stream):
+            worker_exc = []
+
+            def run_normal():
+                try:
+                    list(legal_backend.ask("http://127.0.0.1:8000", "q", "c", workspace=WORKSPACE))
+                except BaseException as exc:
+                    worker_exc.append(exc)
+
+            t = threading.Thread(target=run_normal)
+            t.start()
+            self.assertTrue(started.wait(2.0))
+            self.assertTrue(legal_backend.cancel_workspace(WORKSPACE))
+            t.join(timeout=2.0)
+            self.assertIsInstance(worker_exc[0], legal_backend.TurnCancelled)
+            self.assertTrue(closed["normal"])
+            events = list(legal_backend.ask(
+                "http://127.0.0.1:8000", "q", "c", workspace=WORKSPACE,
+                policy_scope={"profile": "lease_review_v1", "matter_id": "fictional-lease-1", "issue_id": "rent-deduction"},
+                request_id="pilot-1",
+            ))
+            self.assertEqual(events[-1]["type"], "response")
+            self.assertFalse(legal_backend.cancel_workspace(WORKSPACE))
+            self.assertFalse(legal_backend.has_active_workspace(WORKSPACE))
+
+    def test_cancel_remote_reports_status_and_swallows_errors(self):
+        with served(lambda req: httpx.Response(200, json={"ok": True, "cancelled": True})):
+            self.assertTrue(legal_backend.cancel_remote("http://127.0.0.1:8000", WORKSPACE))
+        with served(lambda req: httpx.Response(500, text="boom")):
+            self.assertFalse(legal_backend.cancel_remote("http://127.0.0.1:8000", WORKSPACE))
+
+        def fail(_req):
+            raise httpx.ConnectError("down")
+
+        with served(fail):
+            self.assertFalse(legal_backend.cancel_remote("http://127.0.0.1:8000", WORKSPACE))

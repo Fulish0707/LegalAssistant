@@ -10,6 +10,7 @@ import threading
 
 from legal_rag.config import Settings
 from legal_rag.llm import ChatModel
+from legal_rag.llm.cancel import check_cancelled
 from legal_rag.retrieval.hybrid import HybridRetriever, Retriever
 from legal_rag.schemas import (ChatResponse, Chunk, Confidence, EvidenceBundle, LegalAnswer, QueryAnalysis, ScoredChunk, Turn,
                                UserDocument, VerificationAction, VerificationReport)
@@ -151,12 +152,14 @@ class Orchestrator:
         history = self.store.get(history_id).turns
         self.store.append(history_id, Turn(role="user", content=message, created_at=_now()))
 
+        check_cancelled()
         announce("analyze")
         with recorder.stage("analyze"):
             analysis = self.analyzer.analyze(message, history)
         trace.analysis = analysis
 
         if policy_scope is None and self.clarifier.should_clarify(analysis):
+            check_cancelled()
             recorder.finish(policy_action="clarify")
             self._remember(history_id, "\n".join(analysis.missing_facts), [])
             return ChatResponse(kind="clarification", conversation_id=conversation_id, questions=list(analysis.missing_facts), trace=trace)
@@ -164,6 +167,7 @@ class Orchestrator:
         # Retrieval and generation work on a question that stands alone; the user's own words
         # (and so the verifier's user_refs) stay `message`.
         recent = history[-self.settings.rag.history_turns :] if self.settings.rag.history_turns > 0 else []
+        check_cancelled()
         announce("search")
         with recorder.stage("condense"):
             question = self.condenser.condense(message, history) if self.condenser else message
@@ -171,12 +175,14 @@ class Orchestrator:
         # Facts the analyzer wanted but the turn is answered without; the answer states them.
         open_questions = list(analysis.missing_facts) if analysis.needs_more_info else []
 
+        check_cancelled()
         with recorder.stage("rewrite"):
             queries = self.rewriter.rewrite(question, analysis)
             filters = self.rewriter.filters(analysis) if self.settings.rag.hard_filter else None
         trace.search_queries = list(queries.search_queries)
 
         k = self.settings.retrieval.k_final
+        check_cancelled()
         with recorder.stage("retrieve"):
             if isinstance(self.retriever, HybridRetriever):
                 hits = self.retriever.retrieve_many(queries.search_queries, k, filters, rerank_query=question)
@@ -190,6 +196,7 @@ class Orchestrator:
             held = {chunk.id for chunk in pinned}
             hits = (chosen + [hit for hit in hits if hit.chunk.id not in held])[:k]
 
+        check_cancelled()
         with recorder.stage("context"):
             bundle = self.context_builder.build(hits)
         trace.evidence_ids = [item.chunk_id for item in bundle.items]
@@ -212,10 +219,12 @@ class Orchestrator:
         said = " ".join(turn.content for turn in recent if turn.role == "assistant" and turn.evidence_ids)
         prior_refs = [*(ref.render() for ref in extract_statute_refs(said) if ref.law_name), *extract_case_refs(said)]
 
+        check_cancelled()
         answer, report, action = self._generate_verified(question, bundle, analysis, recent, open_questions, recorder, user_documents, prior_refs,
                                                          on_draft, announce, suppress_followup_questions=policy_scope is not None,
                                                          unconfirmed_case_sources=unconfirmed)
 
+        check_cancelled()
         if answer is None or report is None:
             recorder.finish(policy_action=VerificationAction.reject.value)
             self._remember(history_id, "답변을 생성하지 못했습니다.", trace.evidence_ids)
@@ -241,6 +250,7 @@ class Orchestrator:
                 "confidence": Confidence.medium if answer.confidence == Confidence.high else answer.confidence,
             })
             trace.unverified_case_sources = cited
+        check_cancelled()
         self._remember(history_id, f"{answer.summary}\n{answer.analysis}".strip(), trace.evidence_ids)
         return ChatResponse(kind="answer", conversation_id=conversation_id, answer=answer, evidence=bundle, verification=report,
                             prior_refs=prior_refs, trace=trace, suppress_followup_questions=policy_scope is not None)
@@ -370,6 +380,7 @@ class Orchestrator:
         user_refs = [*analysis.statute_refs, *analysis.case_refs, *(ref.render() for ref in refs if ref.law_name),
                      *(case for document in user_documents for case in extract_case_refs(document.text))]
         for attempt in range(self.settings.rag.max_regenerations + 1):
+            check_cancelled()
             try:
                 announce("rewrite" if attempt else "write")
                 with recorder.stage(f"generate[{attempt}]"):
@@ -382,6 +393,7 @@ class Orchestrator:
                 break
             if suppress_followup_questions:
                 draft = draft.model_copy(update={"additional_information_needed": []})
+            check_cancelled()
             announce("verify")
             with recorder.stage(f"verify[{attempt}]"):
                 draft = draft.model_copy(update={"citations": [c for c in draft.citations if c.source_id not in document_ids]})

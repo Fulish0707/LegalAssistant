@@ -124,6 +124,217 @@ def test_read_routes_mask_internal_errors(indexed, monkeypatch):
         assert response.json() == {"detail": "service_processing_failed"}
 
 
+def _run_asgi_disconnect(app, payload, on_first_body):
+    import asyncio
+
+    body_bytes = json.dumps(payload).encode()
+    headers = [(k.lower().encode(), v.encode()) for k, v in auth().items()]
+    headers.append((b"content-type", b"application/json"))
+    scope = {"type": "http", "asgi": {"version": "3.0", "spec_version": "2.3"}, "http_version": "1.1",
+             "method": "POST", "path": "/v1/chat/stream", "raw_path": b"/v1/chat/stream",
+             "root_path": "", "scheme": "http", "query_string": b"", "headers": headers}
+
+    async def driver():
+        disconnect = asyncio.Event()
+        sent_body = False
+        first_chunk = asyncio.Event()
+        statuses = []
+
+        async def receive():
+            nonlocal sent_body
+            if not sent_body:
+                sent_body = True
+                return {"type": "http.request", "body": body_bytes, "more_body": False}
+            await disconnect.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(msg):
+            if msg["type"] == "http.response.start":
+                statuses.append(msg["status"])
+            elif msg["type"] == "http.response.body" and msg.get("body"):
+                first_chunk.set()
+
+        task = asyncio.create_task(app(scope, receive, send))
+        await asyncio.wait_for(first_chunk.wait(), timeout=2.0)
+        on_first_body()
+        disconnect.set()
+        await asyncio.wait_for(task, timeout=2.0)
+        assert statuses == [200]
+
+    asyncio.run(driver())
+
+
+def test_disconnect_on_stream_cancels_worker_and_frees_slot(indexed):
+    import threading
+    import time
+    from types import SimpleNamespace
+    from legal_rag.llm.cancel import check_cancelled
+    from legal_rag.schemas import ChatResponse, EvidenceBundle
+
+    settings, _, retriever = indexed
+    store = InMemoryConversationStore()
+    started = threading.Event()
+    cancelled = threading.Event()
+    calls = {"n": 0}
+
+    def handle(message, *, conversation_id, on_stage=None, **_kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            if on_stage:
+                on_stage("analyze")
+            started.set()
+            deadline = time.monotonic() + 3.0
+            try:
+                while time.monotonic() < deadline:
+                    check_cancelled()
+                    time.sleep(0.01)
+            except BaseException:
+                cancelled.set()
+                raise
+        return ChatResponse(kind="answer", conversation_id=conversation_id,
+                            answer=PLAIN, evidence=EvidenceBundle())
+
+    app = create_app(settings=secured(settings), retriever=retriever,
+                     orchestrator=SimpleNamespace(handle=handle, store=store))
+    _run_asgi_disconnect(app, {"message": "보증금"}, lambda: started.wait(2.0))
+    assert cancelled.wait(2.0), "worker did not receive TurnCancelled on client disconnect"
+    with TestClient(app, headers=auth()) as client:
+        follow_up = client.post("/v1/chat/stream", json={"message": "다시 묻기"})
+        assert follow_up.status_code == 200
+        events = [json.loads(line) for line in follow_up.text.splitlines() if line]
+        assert events[-1]["type"] == "response"
+
+
+def test_pilot_stream_disconnect_still_completes(indexed):
+    import threading
+    from types import SimpleNamespace
+    from legal_rag.llm.cancel import active_cancel
+    from legal_rag.schemas import ChatResponse, EvidenceBundle
+
+    settings, _, retriever = indexed
+    store = InMemoryConversationStore()
+    started = threading.Event()
+    proceed = threading.Event()
+    finished = threading.Event()
+    saw_cancel_event = []
+
+    def handle(message, *, conversation_id, on_stage=None, **_kwargs):
+        saw_cancel_event.append(active_cancel())
+        if on_stage:
+            on_stage("analyze")
+        started.set()
+        assert proceed.wait(2.0)
+        finished.set()
+        return ChatResponse(kind="answer", conversation_id=conversation_id,
+                            answer=PLAIN, evidence=EvidenceBundle())
+
+    app = create_app(settings=secured(settings), retriever=retriever,
+                     orchestrator=SimpleNamespace(handle=handle, store=store))
+    scope = {"profile": "lease_review_v1", "matter_id": "fictional-lease-1", "issue_id": "rent-deduction"}
+    _run_asgi_disconnect(
+        app,
+        {"message": "q", "conversation_id": "pilot-c1", "policy_scope": scope, "request_id": "pilot-keep-alive"},
+        lambda: started.wait(2.0),
+    )
+    assert not finished.is_set()
+    proceed.set()
+    assert finished.wait(2.0)
+    assert saw_cancel_event == [None]
+
+
+def test_workspace_cancel_endpoint_cancels_active_stream_and_ignores_pilot(indexed):
+    import queue
+    import threading
+    import time
+    from types import SimpleNamespace
+    from legal_rag.llm.cancel import check_cancelled
+    from legal_rag.schemas import ChatResponse, EvidenceBundle
+
+    settings, _, retriever = indexed
+    store = InMemoryConversationStore()
+    started = threading.Event()
+    cancelled = threading.Event()
+    calls = {"n": 0}
+
+    def handle(message, *, conversation_id, on_stage=None, **_kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            if on_stage:
+                on_stage("analyze")
+            started.set()
+            deadline = time.monotonic() + 3.0
+            try:
+                while time.monotonic() < deadline:
+                    check_cancelled()
+                    time.sleep(0.01)
+            except BaseException:
+                cancelled.set()
+                raise
+        return ChatResponse(kind="answer", conversation_id=conversation_id,
+                            answer=PLAIN, evidence=EvidenceBundle())
+
+    app = create_app(settings=secured(settings), retriever=retriever,
+                     orchestrator=SimpleNamespace(handle=handle, store=store))
+    stream_out: queue.Queue = queue.Queue()
+
+    def stream_turn_one():
+        with TestClient(app, headers=auth()) as c1:
+            with c1.stream("POST", "/v1/chat/stream", json={"message": "보증금"}) as resp:
+                for line in resp.iter_lines():
+                    if line:
+                        stream_out.put(line)
+
+    t1 = threading.Thread(target=stream_turn_one, daemon=True)
+    t1.start()
+    assert started.wait(2.0)
+
+    with TestClient(app, headers=auth()) as client:
+        # Cancel via explicit endpoint without closing the stream socket first.
+        cancel_res = client.post("/v1/workspace/cancel")
+        assert cancel_res.status_code == 200
+        assert cancel_res.json() == {"ok": True, "cancelled": True}
+        assert cancelled.wait(2.0)
+        follow_up = client.post("/v1/chat/stream", json={"message": "다시 묻기"})
+        assert follow_up.status_code == 200
+        events = [json.loads(line) for line in follow_up.text.splitlines() if line]
+        assert events[-1]["type"] == "response"
+    t1.join(timeout=2.0)
+
+    # Pilot streams are not registered for workspace cancellation.
+    pilot_started = threading.Event()
+    pilot_proceed = threading.Event()
+    pilot_done = threading.Event()
+
+    def pilot_handle(message, *, conversation_id, on_stage=None, **_kwargs):
+        if on_stage:
+            on_stage("analyze")
+        pilot_started.set()
+        assert pilot_proceed.wait(2.0)
+        pilot_done.set()
+        return ChatResponse(kind="answer", conversation_id=conversation_id,
+                            answer=PLAIN, evidence=EvidenceBundle())
+
+    pilot_app = create_app(settings=secured(settings), retriever=retriever,
+                           orchestrator=SimpleNamespace(handle=pilot_handle, store=store))
+    scope = {"profile": "lease_review_v1", "matter_id": "fictional-lease-1", "issue_id": "rent-deduction"}
+
+    def run_pilot():
+        with TestClient(pilot_app, headers=auth()) as cp:
+            cp.post("/v1/chat/stream", json={"message": "q", "conversation_id": "pilot-c2",
+                                            "policy_scope": scope, "request_id": "pilot-cancel-ignore"})
+
+    tp = threading.Thread(target=run_pilot, daemon=True)
+    tp.start()
+    assert pilot_started.wait(2.0)
+    with TestClient(pilot_app, headers=auth()) as client:
+        cancel_pilot = client.post("/v1/workspace/cancel")
+        assert cancel_pilot.status_code == 200
+        assert cancel_pilot.json() == {"ok": True, "cancelled": False}
+    pilot_proceed.set()
+    assert pilot_done.wait(2.0)
+    tp.join(timeout=2.0)
+
+
 def _owners(client, *workspaces):
     """The store prefix the service derives for each workspace header."""
     security = client.app.state.security

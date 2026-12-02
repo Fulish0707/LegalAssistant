@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import logging
-import queue
 import threading
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
+
+from legal_rag.llm.cancel import CancelToken, TurnCancelled, cancel_scope
 
 from legal_rag.retrieval.document import find_document, pinned_chunks
 from legal_rag.retrieval.labels import document_labels
@@ -192,41 +194,68 @@ async def chat_stream(body: ChatRequest, request: Request, owner: str = Depends(
     before each new attempt, then {"type": "response", "body"} with the /v1/chat body, or
     {"type": "error"}. The draft has not been verified; only the body has."""
     orchestrator, conversation_id, key, pinned = await _turn(body, request, owner)
-    slots = request.app.state.security.slots
-    if not slots.acquire(blocking=False):
+    security = request.app.state.security
+    if not await run_in_threadpool(security.acquire_slot):
         raise HTTPException(429, "service_busy")
-    events: queue.Queue = queue.Queue()
+    loop = asyncio.get_running_loop()
+    events: asyncio.Queue = asyncio.Queue()
+    cancel_token = CancelToken() if body.policy_scope is None else None
+    if cancel_token is not None:
+        security.register_cancel(owner, cancel_token)
+
+    def push(item):
+        try:
+            loop.call_soon_threadsafe(events.put_nowait, item)
+        except RuntimeError:
+            pass
 
     def draft(text):
-        events.put({"type": "draft_reset"} if text is None else {"type": "draft", "text": text})
+        push({"type": "draft_reset"} if text is None else {"type": "draft", "text": text})
 
     def run():
-        # The slot is held until the turn ends, also when the client has gone: the turn still writes history.
+        # Pilot turns finish and cache even after disconnect; default turns cancel cooperatively.
         try:
-            response = orchestrator.handle(body.message, conversation_id=key, user_documents=body.user_documents,
-                                           pinned=pinned, on_draft=draft,
-                                           on_stage=lambda stage: events.put({"type": "stage", "stage": stage}),
-                                           **_policy_kwargs(body))
+            with cancel_scope(cancel_token):
+                response = orchestrator.handle(body.message, conversation_id=key, user_documents=body.user_documents,
+                                               pinned=pinned, on_draft=draft,
+                                               on_stage=lambda stage: push({"type": "stage", "stage": stage}),
+                                               **_policy_kwargs(body))
             response = response.model_copy(update={"conversation_id": conversation_id,
                                                    "trace": response.trace if body.include_trace else None})
-            events.put({"type": "response", "body": response.model_dump(mode="json", exclude_none=True)})
+            push({"type": "response", "body": response.model_dump(mode="json", exclude_none=True)})
+        except TurnCancelled:
+            logger.info("chat turn cancelled by client disconnect")
         except PolicyRequestError as error:
-            events.put({"type": "error", "reason": _policy_reason(error)})
+            push({"type": "error", "reason": _policy_reason(error)})
         except Exception as error:
             logger.error("chat turn failed (%s)", type(error).__name__)
-            events.put({"type": "error"})
+            push({"type": "error"})
         finally:
-            slots.release()
-            events.put(None)
+            security.slots.release()
+            if cancel_token is not None:
+                security.unregister_cancel(owner, cancel_token)
+            push(None)
 
     threading.Thread(target=run, daemon=True).start()
 
-    def lines():
-        # Starlette runs this iterator in its thread pool, so the wait never blocks the event loop.
-        while (event := events.get()) is not None:
-            yield json.dumps(event, ensure_ascii=False) + "\n"
+    async def lines():
+        completed = False
+        try:
+            while (event := await events.get()) is not None:
+                yield json.dumps(event, ensure_ascii=False) + "\n"
+            completed = True
+        finally:
+            if not completed and cancel_token is not None:
+                security.mark_cancelling(cancel_token)
 
     return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+
+@router.post("/v1/workspace/cancel")
+async def cancel_workspace_turn(request: Request, owner: str = Depends(workspace)) -> dict:
+    """Cancel any in-flight non-pilot stream owned by the calling workspace."""
+    cancelled = request.app.state.security.cancel_owner(owner)
+    return {"ok": True, "cancelled": cancelled}
 
 
 @router.delete("/v1/workspace/conversations")

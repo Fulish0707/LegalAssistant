@@ -106,3 +106,90 @@ def test_fake_model_passes_its_text_to_the_callback():
     pieces = []
     FakeChatModel({"Out": ['{"answer": "x"}']}).generate([Message(role="user", content="q")], response_schema=Out, on_text=pieces.append)
     assert pieces == ['{"answer": "x"}']
+
+
+def test_ollama_cancels_mid_stream_and_closes_http_stream():
+    import threading
+    from legal_rag.llm.cancel import TurnCancelled, cancel_scope
+
+    seen = {}
+    cancel = threading.Event()
+    stream_state = {"closed": False}
+
+    class TrackedStream(httpx.SyncByteStream):
+        def __iter__(self):
+            yield json.dumps({"message": {"content": '{"answer": '}}).encode() + b"\n"
+            cancel.set()
+            yield json.dumps({"message": {"content": '"ok"}'}, "done": True}).encode() + b"\n"
+
+        def close(self):
+            stream_state["closed"] = True
+
+    def handler(request: httpx.Request):
+        seen.update(json.loads(request.read()))
+        return httpx.Response(200, stream=TrackedStream())
+
+    m = OllamaChatModel(model="m", base_url="http://t", transport=httpx.MockTransport(handler))
+    with cancel_scope(cancel), pytest.raises(TurnCancelled):
+        m.generate([Message(role="user", content="q")], response_schema=Out)
+    assert seen["stream"] is True
+    assert stream_state["closed"] is True
+
+
+def test_cancel_token_invokes_callbacks_immediately_and_blocks_abort_stream():
+    import threading
+    from legal_rag.llm.cancel import CancelToken, TurnCancelled, cancel_scope
+
+    calls = []
+    token = CancelToken()
+    token.add_callback(lambda: calls.append("first"))
+    assert calls == []
+    token.set()
+    assert calls == ["first"]
+    token.add_callback(lambda: calls.append("after"))
+    assert calls == ["first", "after"]
+
+    blocking_token = CancelToken()
+    started = threading.Event()
+    gate = threading.Event()
+    stream_state = {"closed": False}
+
+    class BlockingStream(httpx.SyncByteStream):
+        def __iter__(self):
+            started.set()
+            gate.wait(2.0)
+            yield json.dumps({"message": {"content": '{"answer": "ok"}'}, "done": True}).encode() + b"\n"
+
+        def close(self):
+            stream_state["closed"] = True
+            gate.set()
+
+    m = OllamaChatModel(model="m", base_url="http://t", transport=httpx.MockTransport(lambda req: httpx.Response(200, stream=BlockingStream())))
+    worker_exc = []
+
+    def run():
+        try:
+            with cancel_scope(blocking_token):
+                m.generate([Message(role="user", content="q")], response_schema=Out)
+        except BaseException as exc:
+            worker_exc.append(exc)
+
+    t = threading.Thread(target=run)
+    t.start()
+    assert started.wait(2.0)
+    blocking_token.set()
+    t.join(timeout=2.0)
+    assert stream_state["closed"] is True
+    assert isinstance(worker_exc[0], TurnCancelled)
+
+
+def test_query_analyzer_propagates_turn_cancelled():
+    from legal_rag.llm.cancel import CancelToken, TurnCancelled, cancel_scope
+    from legal_rag.rag.analyzer import QueryAnalyzer
+
+    token = CancelToken()
+    token.set()
+    model = OllamaChatModel(model="m", base_url="http://t", transport=httpx.MockTransport(lambda req: httpx.Response(200)))
+    analyzer = QueryAnalyzer(model)
+    with cancel_scope(token), pytest.raises(TurnCancelled):
+        analyzer.analyze("보증금 반환 기한이 궁금합니다.", [])
