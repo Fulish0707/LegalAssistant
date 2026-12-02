@@ -147,3 +147,51 @@ class TestLimit:
     def test_limit_must_be_positive(self, corpus, tmp_path):
         with pytest.raises(ValueError):
             rechunk_corpus(corpus, tmp_path / "ip-v2", corpus_version="ip-v2", limit=0)
+
+
+class TestStage15Filters:
+    def test_excludes_document_types_and_filters_roles_for_selected_types(self, tmp_path):
+        source = tmp_path / "admin-v1"
+        source.mkdir()
+        judgment_text = (
+            "원고의 청구를 기각한다.\n"
+            "1. 처분의 경위\n" + ("처분의 경위 본문이다. " * 40) + "\n"
+            "2. 판단\n"
+            "가. 관련 법리\n" + ("법리 내용이다. " * 40) + "\n"
+            "나. 관계 법령\n" + ("조문 발췌이다. " * 40) + "\n"
+            "3. 결론\n이 사건 청구를 기각한다.\n"
+        )
+        const_text = (
+            "주 문\n심판청구를 기각한다.\n"
+            "1. 사건의 개요와 심판의 대상\n" + ("심판대상 개요다. " * 40) + "\n"
+            "2. 판단\n" + ("헌법재판소 판단이다. " * 40) + "\n"
+            "3. 결론\n재판관 전원의 일치된 의견으로 주문과 같이 결정한다.\n"
+        )
+        rows = [
+            _doc("s1", "statute", STATUTE, "행정기본법"),
+            _doc("j1", "judgment", judgment_text, "처분취소"),
+            _doc("c1", "constitutional_decision", const_text, "헌법소원"),
+        ]
+        (source / "documents.jsonl").write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+        )
+        out = tmp_path / "admin-v2"
+        report = rechunk_corpus(
+            source,
+            out,
+            corpus_version="admin-v2",
+            options=ChunkingOptions(target_chars=1200, max_chars=1500, merge_threshold=400),
+            exclude_document_types={"statute"},
+            role_filter_doc_types={"judgment", "constitutional_decision"},
+            keep_roles={"finding", "legal_rule", "unknown"},
+        )
+        assert report["dropped_docs_by_type"] == {"statute": 1}
+        kept = _chunks(out)
+        assert {c["document_id"] for c in kept} == {"j1", "c1"}
+        assert set(report["chunks_by_role"]) <= {"finding", "legal_rule", "unknown"}
+        assert "statute_excerpt" in report["dropped_chunks_by_role"]
+        assert "order" in report["dropped_chunks_by_role"]
+        per_doc: dict[str, list[int]] = {}
+        for chunk in kept:
+            per_doc.setdefault(chunk["document_id"], []).append(chunk["order"])
+        assert all(orders == list(range(len(orders))) for orders in per_doc.values())

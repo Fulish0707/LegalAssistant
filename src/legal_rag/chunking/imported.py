@@ -362,6 +362,34 @@ def _fallback(builder: _Builder, options: ChunkingOptions) -> None:
         builder.add(path_id=f"win:{number:04d}", headings=[], sections=[], body=window)
 
 
+_TAIL_STATUTE_HEADINGS = frozenset({"관계법령", "관련법령", "별지", "별지관계법령", "별지관련법령"})
+
+
+def _mark_tail_statute_appendix(chunks: list[Chunk]) -> list[Chunk]:
+    """Re-tag ``unknown`` tail chunks following an appendix statute heading as ``statute_excerpt``."""
+    unknown_suffix = f" [역할: {ROLE_LABELS['unknown']}]"
+    statute_suffix = f" [역할: {ROLE_LABELS['statute_excerpt']}]"
+    seen_tail = False
+    updated: list[Chunk] = []
+    for chunk in chunks:
+        section = chunk.metadata.section or ""
+        top = re.sub(r"\s+", "", section.split(" > ")[0]) if section else ""
+        if top in _TAIL_STATUTE_HEADINGS:
+            seen_tail = True
+        if seen_tail and chunk.metadata.section_role == "unknown":
+            head, sep, body = chunk.text.partition("\n")
+            if head.endswith(unknown_suffix):
+                head = head[: -len(unknown_suffix)] + statute_suffix
+            chunk = chunk.model_copy(
+                update={
+                    "text": f"{head}{sep}{body}",
+                    "metadata": chunk.metadata.model_copy(update={"section_role": "statute_excerpt"}),
+                }
+            )
+        updated.append(chunk)
+    return updated
+
+
 def chunk_imported_document(
     doc: ImportedDocument, corpus_version: str, options: ChunkingOptions | None = None
 ) -> tuple[list[Chunk], ChunkingReport]:
@@ -374,6 +402,8 @@ def chunk_imported_document(
         return builder.chunks, ChunkingReport(parsed=False, reason="no structure")
     for index, section in enumerate(parsed.sections, start=1):
         _emit(builder, section, [], f"sec:{index}")
+    if doc.document_type is DocumentType.judgment:
+        builder.chunks = _mark_tail_statute_appendix(builder.chunks)
     if parsed.kind != "statute":
         # An article is the citation unit, so statutes keep one chunk per article. Elsewhere a
         # one-line 주문 is not evidence on its own: fold anything below min_chars into its

@@ -47,10 +47,16 @@ def rechunk_corpus(
     options: ChunkingOptions | None = None,
     limit: int | None = None,
     examples: int = 3,
+    exclude_document_types: set[str] | None = None,
+    keep_roles: set[str] | None = None,
+    role_filter_doc_types: set[str] | None = None,
+    judgment_roles: set[str] | None = None,
 ) -> dict:
     """Write ``destination`` with the documents of ``source`` and structurally re-cut chunks."""
     if limit is not None and limit < 1:
         raise ValueError("limit must be positive")
+    active_roles = keep_roles if keep_roles is not None else judgment_roles
+    filter_types = role_filter_doc_types if role_filter_doc_types is not None else ({"judgment"} if active_roles is not None else None)
     source, destination = Path(source), Path(destination)
     if destination.exists():
         raise FileExistsError(f"{destination} already exists; choose a new output version")
@@ -64,6 +70,8 @@ def rechunk_corpus(
     kinds: Counter = Counter()
     per_type_chunks: Counter = Counter()
     role_counts: Counter = Counter()
+    dropped_docs_by_type: Counter = Counter()
+    dropped_chunks_by_role: Counter = Counter()
     per_type_lengths: dict[str, list[int]] = {}
     samples: dict[str, list[str]] = {}
     lengths: list[int] = []
@@ -89,15 +97,26 @@ def rechunk_corpus(
                     document = ImportedDocument.model_validate_json(line)
                 except Exception as exc:  # noqa: BLE001 - one bad line names itself
                     raise ValueError(f"{documents}:{number}: {exc}") from exc
+                kind = document.document_type.value
+                if exclude_document_types and kind in exclude_document_types:
+                    dropped_docs_by_type[kind] += 1
+                    continue
                 document_out.write(line if line.endswith("\n") else line + "\n")
                 total_documents += 1
-                kind = document.document_type.value
                 chunks, report = chunk_imported_document(document, corpus_version, options)
                 if report.parsed:
                     parsed[kind] += 1
                     kinds[report.kind or "?"] += 1
                 else:
                     fallback[kind] += 1
+                if active_roles is not None and filter_types and kind in filter_types:
+                    kept = []
+                    for chunk in chunks:
+                        if chunk.metadata.section_role in active_roles:
+                            kept.append(chunk)
+                        else:
+                            dropped_chunks_by_role[chunk.metadata.section_role] += 1
+                    chunks = [chunk.model_copy(update={"order": idx}) for idx, chunk in enumerate(kept)]
                 for chunk in chunks:
                     if len(chunk.text) > options.max_chars:
                         raise ValueError(f"chunk {chunk.id!r} is {len(chunk.text)} chars, over max_chars")
@@ -120,6 +139,11 @@ def rechunk_corpus(
             "pipeline_version": PIPELINE_VERSION,
             "source": str(source.resolve()),
             "options": asdict(options),
+            "filters": {
+                "exclude_document_types": sorted(exclude_document_types or ()),
+                "role_filter_doc_types": sorted(filter_types or ()),
+                "keep_roles": sorted(active_roles or ()),
+            },
             "documents": total_documents,
             "chunks": total_chunks,
             "chunks_per_document": round(total_chunks / total_documents, 3),
@@ -128,6 +152,8 @@ def rechunk_corpus(
             "parser_kinds": dict(kinds),
             "chunks_by_type": dict(per_type_chunks),
             "chunks_by_role": dict(role_counts),
+            "dropped_docs_by_type": dict(dropped_docs_by_type),
+            "dropped_chunks_by_role": dict(dropped_chunks_by_role),
             "chunk_chars": _percentiles(lengths),
             "chunk_chars_by_type": {kind: _percentiles(values) for kind, values in per_type_lengths.items()},
             # Every chunk opens with a header line by construction; the second share is the
