@@ -72,6 +72,7 @@ function fullHarness(opts) {
     AbortController,
     TextDecoder,
     TextEncoder,
+    FormData: class { constructor() { this.fields = []; } append(k, v) { this.fields.push([k, v]); } },
     setTimeout,
     confirm: () => true,
     crypto: { randomUUID: () => 'req-1111111111111111' },
@@ -317,4 +318,54 @@ test('POST /chat/stream consumes ReadableStream without EventSource and stop abo
   h.click('stop');
   assert.equal(aborted, true);
   assert.match(h.elements.app.innerHTML, /답변 생성을 중단했습니다\./);
+});
+
+test('LC.errorText translates security and limit errors into clear Korean notices', () => {
+  const h = fullHarness();
+  assert.match(h.LC.errorText(422, 'document_rejected'), /업로드를 거부/);
+  assert.match(h.LC.errorText(413, 'payload_too_large'), /허용 한도를 초과/);
+  assert.match(h.LC.errorText(429, 'daily_ai_quota_exceeded'), /AI 요청 한도/);
+  assert.match(h.LC.errorText(429, 'rate_limit_exceeded'), /요청이 너무 많/);
+  assert.match(h.LC.errorText(403, 'request_forbidden'), /보안 세션/);
+  assert.equal(h.LC.errorText(400, '이미 한국어 안내입니다'), '이미 한국어 안내입니다');
+});
+
+test('POST /chat/stream 429 rate limit shows localized message in chat thread', async () => {
+  const h = fullHarness();
+  await settle();
+  h.context.fetch = url => Promise.resolve(
+    url === '/get_initial_state'
+      ? { ok: true, json: async () => ({ csrf_token: 'csrf-test-token' }) }
+      : { ok: false, status: 429, json: async () => ({ error: 'rate_limit_exceeded' }) }
+  );
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+  await settle();
+  assert.match(h.elements.app.innerHTML, /요청이 너무 많거나 다른 작업이 진행 중입니다/);
+});
+
+test('LC.uploadFile surfaces 422 document_rejected in entry and dismissible toast alert', async () => {
+  const h = fullHarness();
+  await settle();
+  h.context.fetch = url => Promise.resolve(
+    url === '/get_initial_state'
+      ? { ok: true, json: async () => ({ csrf_token: 'csrf-test-token' }) }
+      : url === '/knowledge_base/status'
+        ? { ok: true, json: async () => ({ chunk_count: 0 }) }
+        : { ok: false, status: 422, json: async () => ({ error: 'document_rejected' }) }
+  );
+  h.LC.uploadFile({ name: 'fake.pdf' });
+  await settle();
+  await settle();
+  await settle();
+
+  assert.equal(h.LC.DOCS[0].state, '처리 실패');
+  assert.match(h.LC.DOCS[0].error, /일치하지 않아 업로드를 거부/);
+  assert.match(h.elements.app.innerHTML, /class="lc-toast" role="alert">.*fake\.pdf: .*업로드를 거부/);
+
+  h.click('dismissNotice');
+  assert.equal(h.LC.S.notice, '');
+  assert.doesNotMatch(h.elements.app.innerHTML, /class="lc-toast"/);
 });

@@ -37,11 +37,14 @@
         const cls = d.state === '처리 중' ? 'lc-st-run' : d.state === '처리 실패' ? 'lc-st-err' : 'lc-st-ok';
         return `
       <div class="lc-doc-row">
-        <span class="lc-trunc" style="font-weight:500">${esc(d.name)}</span>
+        <div class="lc-col" style="gap:2px;min-width:0">
+          <span class="lc-trunc" style="font-weight:500">${esc(d.name)}</span>
+          ${d.state === '처리 실패' && d.error ? `<div class="lc-doc-err">${esc(d.error)}</div>` : ''}
+        </div>
         <span class="lc-meta" style="font-size:12px">${esc(d.kind)}</span>
         <span class="lc-mono" style="color:var(--ink-3)">${d.chunks} 청크</span>
         <span class="lc-row" style="justify-content:flex-end">
-          <span class="lc-st ${cls}">${d.state === '처리 중' ? '<span style="animation:lpb 1s infinite">●</span>' : ''}${esc(d.state)}</span>
+          <span class="lc-st ${cls}"${d.error ? ` title="${esc(d.error)}"` : ''}>${d.state === '처리 중' ? '<span style="animation:lpb 1s infinite">●</span>' : ''}${esc(d.state)}</span>
           <button class="lc-link lc-btn-muted" data-act="remove" data-key="${d._i}" title="지식베이스에서 삭제" style="padding-left:2px;font-size:14px;line-height:1">×</button>
         </span>
       </div>`;

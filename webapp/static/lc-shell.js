@@ -16,7 +16,8 @@ window.LC = window.LC || {};
     traceLines: [],
     activeMatter: 0,
     railOpen: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth > 860 : true,
-    activeSource: null
+    activeSource: null,
+    notice: ''
   };
   LC.pinThread = true;   // 첫 렌더와 새 메시지 후에는 스레드를 맨 아래로
 
@@ -24,6 +25,33 @@ window.LC = window.LC || {};
 
   LC.esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   LC.pct = n => Math.round(n * 100) + '%';
+
+  const CODE_ERRORS = {
+    document_rejected: '파일 형식과 실제 내용이 일치하지 않아 업로드를 거부했습니다.',
+    payload_too_large: '파일 또는 요청 크기가 허용 한도를 초과했습니다.',
+    daily_ai_quota_exceeded: '오늘 사용할 수 있는 AI 요청 한도를 모두 사용했습니다.',
+    workspace_storage_limit: '이 브라우저에 저장할 수 있는 대화 한도에 도달했습니다. 불필요한 상담을 삭제한 뒤 다시 시도해 주세요.',
+    rate_limit_exceeded: '요청이 너무 많거나 다른 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.',
+    service_busy: '요청이 너무 많거나 다른 작업이 진행 중입니다. 잠시 후 다시 시도해 주세요.',
+    request_forbidden: '보안 세션이 만료되었거나 허용되지 않은 요청입니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.',
+    duplicate_request: '이미 처리 중인 요청입니다. 잠시 후 다시 시도해 주세요.',
+    isolated_parser_unavailable: '문서 분석 또는 법률 답변 서비스를 현재 사용할 수 없습니다.'
+  };
+  const STATUS_ERRORS = {
+    422: CODE_ERRORS.document_rejected,
+    413: CODE_ERRORS.payload_too_large,
+    429: CODE_ERRORS.rate_limit_exceeded,
+    403: CODE_ERRORS.request_forbidden,
+    409: CODE_ERRORS.duplicate_request,
+    503: CODE_ERRORS.isolated_parser_unavailable
+  };
+  LC.errorText = function (status, code, fallback) {
+    if (code && CODE_ERRORS[code]) return CODE_ERRORS[code];
+    if (typeof code === 'string' && /[가-힣]/.test(code)) return code;
+    if (status && STATUS_ERRORS[status]) return STATUS_ERRORS[status];
+    return fallback || '요청을 처리하지 못했습니다.';
+  };
+  LC.notify = function (msg) { LC.S.notice = msg || ''; LC.render(); };
 
   let csrfPromise;
   LC.secureFetch = async function (url, options = {}) {
@@ -282,6 +310,7 @@ ${LC.S.traceOpen ? `
     app.innerHTML = `
 <div class="lc-app" data-scale="${LC.esc(LC.S.scale)}" style="--accent:${a}">
   ${topBar()}
+  ${LC.S.notice ? `<div class="lc-toast" role="alert"><span>${LC.esc(LC.S.notice)}</span><button type="button" class="lc-toast-close" data-act="dismissNotice" aria-label="알림 닫기">×</button></div>` : ''}
   <div class="lc-grid">
     <aside class="lc-side">
       ${LC.page.side ? LC.page.side() : ''}
@@ -322,6 +351,7 @@ ${LC.reader()}
 
   const SHELL_ACTS = {
     scale: k => { LC.S.scale = k; localStorage.setItem('lc.scale', k); },
+    dismissNotice: () => { LC.S.notice = ''; },
     toggleTrace: () => { LC.S.traceOpen = !LC.S.traceOpen; },
     toggleRail: () => { LC.S.railOpen = !LC.S.railOpen; },
     pickMatter: k => { LC.S.activeMatter = Number(k); },
@@ -367,10 +397,12 @@ ${LC.reader()}
     : /\.txt$/i.test(name) ? '문서'
     : /판결|판례|선고/.test(name) ? '판례' : '계약서';
 
-  /* 서버의 지식베이스 목록을 LC.DOCS 로 반영. 아직 처리 중인 업로드는 그대로 둔다 */
+  /* 서버의 지식베이스 목록을 LC.DOCS 로 반영. 아직 처리 중이거나 실패한 업로드는 그대로 둔다 */
   LC.syncDocs = function (sources) {
-    const pending = (LC.DOCS || []).filter(d => d.state === '처리 중' && !sources.some(s => s.source === d.name));
-    LC.DOCS = sources.map(s => ({ name: s.source, kind: LC.docKind(s.source), chunks: s.chunk_count || 0, state: '색인 완료' })).concat(pending);
+    const transient = (LC.DOCS || []).filter(
+      d => (d.state === '처리 중' || d.state === '처리 실패') && !sources.some(s => s.source === d.name)
+    );
+    LC.DOCS = sources.map(s => ({ name: s.source, kind: LC.docKind(s.source), chunks: s.chunk_count || 0, state: '색인 완료' })).concat(transient);
   };
 
   LC.fetchKnowledgeBaseStatus = async function () {
@@ -407,6 +439,7 @@ ${LC.reader()}
   LC.removeDoc = async function (idx) {
     const d = LC.DOCS[idx];
     if (!d) return;
+    if (d.state === '처리 실패') { LC.DOCS.splice(idx, 1); LC.render(); return; }
     if (!confirm('"' + d.name + '" 자료와 색인을 지식베이스에서 삭제할까요?')) return;
     try {
       const r = await LC.secureFetch('/knowledge_base/source', {
@@ -450,16 +483,20 @@ ${LC.reader()}
     LC.secureFetch('/process_document_ocr', { method: 'POST', body: fd })
       .then(async r => {
         const res = await r.json().catch(() => ({}));
-        return { okHttp: r.ok, res };
+        return { okHttp: r.ok, status: r.status, res };
       })
-      .then(({ okHttp, res }) => {
+      .then(({ okHttp, status, res }) => {
         const kb = (res && res.knowledge_base) || {};
         const ok = okHttp && res && !res.error && kb.ok !== false;
         const entry = LC.DOCS.find(d => d.name === file.name && d.state === '처리 중') || LC.DOCS[LC.DOCS.length - 1];
         entry.state = ok ? '색인 완료' : '처리 실패';
         entry.chunks = kb.chunk_count || 0;
-        if (!ok) {
-          entry.error = (res && res.error) || kb.message || '';
+        if (ok) {
+          LC.S.notice = '';
+        } else {
+          const msg = LC.errorText(status, (res && res.error) || kb.message, '자료를 처리하지 못했습니다.');
+          entry.error = msg;
+          LC.S.notice = file.name + ': ' + msg;
           console.error('Upload failed:', entry.error);
         }
         LC.render();
@@ -468,8 +505,10 @@ ${LC.reader()}
       })
       .catch(err => {
         console.error('Upload error:', err);
+        const msg = '자료 업로드 중 네트워크 오류가 발생했습니다.';
         const entry = LC.DOCS.find(d => d.name === file.name && d.state === '처리 중');
-        if (entry) entry.state = '처리 실패';
+        if (entry) { entry.state = '처리 실패'; entry.error = msg; }
+        LC.S.notice = file.name + ': ' + msg;
         LC.render();
       });
   };
