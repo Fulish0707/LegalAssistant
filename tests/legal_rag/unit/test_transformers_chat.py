@@ -44,7 +44,7 @@ def _make_model(output_text: str, adapter: str | None = None):
     mock_inner = MagicMock()
     mock_inner.device = "cpu"
 
-    import torch
+    torch = pytest.importorskip("torch")
 
     fake_output = torch.tensor([[0] * 10])  # prompt tokens
     mock_inner.generate = MagicMock(return_value=fake_output)

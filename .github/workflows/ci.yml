@@ -18,7 +18,11 @@ jobs:
         with:
           python-version: "3.11"
       - run: uv sync --frozen
-      - run: uv run pytest tests/legal_rag -q
+      - env:
+          NO_COLOR: "1"
+          TERM: dumb
+          COLUMNS: "120"
+        run: uv run pytest tests/legal_rag -q
 
   webapp:
     runs-on: ubuntu-latest
