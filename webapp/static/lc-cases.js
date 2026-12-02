@@ -58,7 +58,7 @@
   async function ask(url, options){
     const r = await LC.secureFetch(url, options);
     const res = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(res.error || r.statusText);
+    if (!r.ok) throw Object.assign(new Error(res.error || r.statusText), { status: r.status, code: res.error });
     return res;
   }
 
@@ -71,10 +71,12 @@
     try {
       const res = await ask('/case_search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: q }) });
       if (seq !== caseSeq) return;
+      if (LC.S) LC.S.notice = '';
       Object.assign(P, { cases: res.results || [], caseState: '', searched: true });
     } catch (err) {
       if (seq !== caseSeq) return;
       console.error('Case search error:', err);
+      if (LC.S && LC.errorText) LC.S.notice = LC.errorText(err && err.status, err && err.code, '판례 검색에 실패했습니다.');
       Object.assign(P, { cases: [], caseState: '검색 실패', searched: true });
     }
     LC.render();

@@ -260,7 +260,10 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
         P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
       }
       else if (data.type === 'error') {
-        P.extra.push({ role:'agent', text:'오류: ' + data.content }); P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
+        const msg = (data.error && LC.errorText)
+          ? LC.errorText(null, data.error, data.content || '요청을 처리하지 못했습니다.')
+          : '오류: ' + data.content;
+        P.extra.push({ role:'agent', text: msg }); P.thinking = false; P.writing = ''; close(); LC.pinThread = true; LC.render();
       }
       else if (data.type === 'stream_end') { P.thinking = false; P.writing = ''; close(); LC.render(); }
     }
@@ -287,8 +290,10 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
 
       post(endpoint, reqOpts).then(async response => {
         if (!response.ok) {
-          const err = new Error('Message rejected');
+          const res = await response.json().catch(() => ({}));
+          const err = new Error((res && res.error) || 'Message rejected');
           err.status = response.status;
+          err.code = res && res.error;
           throw err;
         }
         const reader = response.body && typeof response.body.getReader === 'function' ? response.body.getReader() : null;
@@ -326,7 +331,8 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
           return;
         }
         console.error('Message send error:', err);
-        P.extra.push({ role:'agent', text:'메시지를 보내는 중 오류가 발생했습니다.' });
+        const msg = LC.errorText ? LC.errorText(err && err.status, err && err.code, '메시지를 보내는 중 오류가 발생했습니다.') : '메시지를 보내는 중 오류가 발생했습니다.';
+        P.extra.push({ role:'agent', text: msg });
         P.thinking = false; P.writing = '';
         if (abortCtrl === ctrl) abortCtrl = null;
         LC.pinThread = true; LC.render();

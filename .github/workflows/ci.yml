@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  legal-rag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen
+      - env:
+          NO_COLOR: "1"
+          TERM: dumb
+          COLUMNS: "120"
+        run: uv run pytest tests/legal_rag -q
+
+  webapp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: webapp/requirements.txt
+      - name: Install system dependencies for document sandbox and OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap tesseract-ocr
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - run: pip install -r webapp/requirements.txt pytest
+      - env:
+          PYTHONPATH: webapp
+          APP_ENV: testing
+        run: pytest webapp/tests -k 'not Live' -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --check webapp/static/lc-data.js webapp/static/lc-shell.js webapp/static/lc-chat.js webapp/static/lc-cases.js webapp/static/lc-docs.js
+      - run: node --test webapp/tests/pilot_ui.test.js webapp/tests/ui_components.test.js

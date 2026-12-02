@@ -152,6 +152,9 @@ textarea::placeholder, input::placeholder { color: var(--ink-4); }
 .lc-st-ok { background: var(--ok-bg); color: var(--ok); }
 .lc-st-run { background: var(--accent-soft); color: var(--accent); }
 .lc-st-err { background: var(--danger-bg); color: var(--danger); }
+.lc-doc-err { font-size: var(--fs-xs); color: var(--danger); white-space: normal; line-height: 1.4; }
+.lc-toast { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 20px; background: var(--danger-bg); border-bottom: 1px solid var(--danger-border); color: var(--danger); font-size: var(--fs-sm); font-weight: 500; }
+.lc-toast-close { flex: none; border: 0; background: transparent; color: inherit; font-size: 16px; line-height: 1; padding: 2px 6px; cursor: pointer; }
 
 /* Interactive Micro-Transitions */
 [data-act] { transition: background-color .14s, border-color .14s, color .14s, opacity .14s, box-shadow .14s, transform .14s; }
