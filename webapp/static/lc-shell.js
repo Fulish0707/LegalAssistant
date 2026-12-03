@@ -12,6 +12,7 @@ window.LC = window.LC || {};
   LC.S = {
     scale: localStorage.getItem('lc.scale') || '보통',
     chunkLabel: '지식베이스 확인 중',
+    toolsOpen: false,
     traceOpen: false,
     traceLines: [],
     activeMatter: 0,
@@ -81,6 +82,43 @@ window.LC = window.LC || {};
 
   LC.bar = score =>
     '<span class="lc-meter"><span class="lc-meter-fill" style="width:' + LC.pct(score) + '"></span></span>';
+
+  LC.relevanceTier = function (score) {
+    const n = Number(score);
+    const pct = LC.pct(n);
+    if (n >= 0.80) return { label: '높은 관련도', cls: 'is-high', pct };
+    if (n >= 0.50) return { label: '관련 근거', cls: 'is-mid', pct };
+    return { label: '참고 근거', cls: 'is-low', pct };
+  };
+
+  LC.relevanceBadge = function (score) {
+    const t = LC.relevanceTier(score);
+    return `<span class="lc-rel ${t.cls}" title="검색 관련도 ${LC.esc(t.pct)}">${LC.bar(score)}<span>${LC.esc(t.label)}</span></span>`;
+  };
+
+  LC.cleanExcerpt = function (quote, title) {
+    const raw = String(quote == null ? '' : quote).trim();
+    if (!raw) return { text: '', roleBadge: null };
+    const lines = raw.split('\n');
+    let line0 = lines[0];
+    let roleBadge = null;
+    const roleMatch = line0.match(/\s*\[역할:\s*([^\]]+)\]\s*$/);
+    if (roleMatch) {
+      const rawRole = roleMatch[1].trim();
+      line0 = line0.slice(0, roleMatch.index).trim();
+      if (/법원\s*판단|기관·법원\s*판단/.test(rawRole)) roleBadge = { label: '법원 판단', tone: 'ok' };
+      else if (/법리/.test(rawRole)) roleBadge = { label: '관련 법리', tone: 'accent' };
+      else if (!/미상|미확인/.test(rawRole)) roleBadge = { label: rawRole, tone: 'muted' };
+    }
+    const norm = s => String(s || '').replace(/[\s\-·]+/g, '');
+    const nt = norm(title);
+    const headerLike = Boolean(roleMatch) || (nt.length >= 4 && norm(line0).startsWith(nt));
+    const body = lines.slice(1).join('\n').trim();
+    const text = (lines.length > 1 && headerLike && body)
+      ? body
+      : [line0, ...lines.slice(1)].filter((l, idx) => idx > 0 || l.trim()).join('\n').trim();
+    return { text, roleBadge };
+  };
 
   /* 선형 SVG 아이콘 — 이모지 대신 사용 */
   const ICONS = {
@@ -211,24 +249,25 @@ window.LC = window.LC || {};
     </div>
 
     <div id="knowledgeSources" class="lc-col" style="flex:1;min-height:0;overflow-y:auto;padding:14px 16px;gap:9px">
-      ${list.map(s => `
+      ${list.map(s => {
+        const ex = LC.cleanExcerpt(s.quote, s.title);
+        return `
       <div class="lc-src-card${LC.S.activeSource === s.id ? ' is-active' : ''}" data-source-id="${LC.esc(s.id)}">
         <div class="lc-between">
-          <span class="lc-row" style="gap:6px">
+          <span class="lc-row" style="gap:6px;min-width:0">
             <span class="lc-src-num">[${LC.esc(s.id)}]</span>
             <span class="lc-label" style="letter-spacing:.12em">${LC.esc(s.kind)}</span>
+            ${ex.roleBadge ? `<span class="lc-role-pill is-${ex.roleBadge.tone}">${LC.esc(ex.roleBadge.label)}</span>` : ''}
           </span>
-          ${s.score == null ? '' : `<span class="lc-row" style="gap:7px">
-            ${LC.bar(s.score)}
-            <span class="lc-mono" style="font-size:10.5px">${LC.pct(s.score)}</span>
-          </span>`}
+          ${s.score == null ? '' : LC.relevanceBadge(s.score)}
         </div>
         <div style="font-size:var(--fs-sm);font-weight:600;line-height:1.5">${LC.esc(s.title)}</div>
-        <div class="lc-clamp" style="font-size:var(--fs-sm);line-height:1.7;color:var(--ink-3);white-space:pre-wrap;-webkit-line-clamp:6">${LC.esc(s.quote)}</div>
+        <div class="lc-clamp" style="font-size:var(--fs-sm);line-height:1.7;color:var(--ink-3);white-space:pre-wrap;-webkit-line-clamp:6">${LC.esc(ex.text)}</div>
         <div style="display:flex;gap:10px;padding-top:2px">
           <button class="lc-link lc-btn-link" data-act="viewSource" data-key="${LC.esc(s.id)}">${s.kind === '내 문서' ? '원문 보기' : '전문 보기'}</button>
         </div>
-      </div>`).join('')}
+      </div>`;
+      }).join('')}
     </div>` : emptyReady}
 
     ${o.footer || ''}
@@ -352,6 +391,7 @@ ${LC.reader()}
   const SHELL_ACTS = {
     scale: k => { LC.S.scale = k; localStorage.setItem('lc.scale', k); },
     dismissNotice: () => { LC.S.notice = ''; },
+    toggleTools: () => { LC.S.toolsOpen = !LC.S.toolsOpen; },
     toggleTrace: () => { LC.S.traceOpen = !LC.S.traceOpen; },
     toggleRail: () => { LC.S.railOpen = !LC.S.railOpen; },
     pickMatter: k => { LC.S.activeMatter = Number(k); },

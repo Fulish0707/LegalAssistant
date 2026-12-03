@@ -72,7 +72,10 @@
   const SECTION_HEADERS = new Set(['취할 수 있는 조치', '추가로 확인이 필요한 사실', '불확실한 점', '확인된 사실', '미해결 사항·판단의 한계']);
 
   function linkCites(escaped, interactive){
-    return escaped.replace(/\[(\d+)\]/g, (_, n) =>
+    const compact = escaped.replace(/\s*\(\s*(\[\d+\](?:\s*,\s*\[\d+\])*)\s*참조\s*\)/g, (_, grp) =>
+      ' ' + grp.replace(/\s*,\s*/g, ' ')
+    );
+    return compact.replace(/\[(\d+)\]/g, (_, n) =>
       interactive && (LC.SOURCES || []).some(s => String(s.id) === n)
         ? `<button type="button" class="lc-cite" data-act="cite" data-key="${n}" title="근거 [${n}] 보기">[${n}]</button>`
         : `<span class="lc-cite-muted">[${n}]</span>`
@@ -82,6 +85,25 @@
   function formatInline(raw, interactive){
     const escaped = esc(raw).replace(/\*\*([^*\n]{1,120})\*\*/g, '<strong>$1</strong>');
     return linkCites(escaped, interactive);
+  }
+
+  function formatLines(lines, interactive){
+    const groups = [];
+    lines.forEach(line => {
+      const kind = /^\s*[-•]\s+/.test(line) ? 'ul' : /^\s*\d+\.\s+/.test(line) ? 'ol' : 'p';
+      const last = groups[groups.length - 1];
+      if (last && last.kind === kind) last.lines.push(line);
+      else groups.push({ kind, lines: [line] });
+    });
+    return groups.map(g => {
+      if (g.kind === 'ul') {
+        return `<ul class="lc-list">${g.lines.map(l => `<li>${formatInline(l.replace(/^\s*[-•]\s+/, ''), interactive)}</li>`).join('')}</ul>`;
+      }
+      if (g.kind === 'ol') {
+        return `<ol class="lc-olist">${g.lines.map(l => `<li>${formatInline(l.replace(/^\s*\d+\.\s+/, ''), interactive)}</li>`).join('')}</ol>`;
+      }
+      return `<div class="lc-p">${formatInline(g.lines.join('\n'), interactive)}</div>`;
+    }).join('');
   }
 
   function formatAnswer(text, interactive){
@@ -94,16 +116,12 @@
       const lines = block.split('\n');
       const head = lines[0].trim();
       if (SECTION_HEADERS.has(head) && lines.length > 1) {
-        const rest = lines.slice(1);
-        const items = rest.every(l => /^\s*-\s+/.test(l))
-          ? `<ul class="lc-list">${rest.map(l => `<li>${formatInline(l.replace(/^\s*-\s+/, ''), interactive)}</li>`).join('')}</ul>`
-          : `<div class="lc-p">${formatInline(rest.join('\n'), interactive)}</div>`;
-        return `<div class="lc-sec"><div class="lc-sec-h">${esc(head)}</div>${items}</div>`;
+        return `<div class="lc-sec"><div class="lc-sec-h">${esc(head)}</div>${formatLines(lines.slice(1), interactive)}</div>`;
       }
       if (i === 0 && blocks.length > 1 && !/^(?:판단 보류|정확히 안내하려면|오류:|답변 생성을 중단)/.test(block)) {
         return `<div class="lc-lead">${formatInline(block, interactive)}</div>`;
       }
-      return `<div class="lc-p">${formatInline(block, interactive)}</div>`;
+      return formatLines(lines, interactive);
     }).join('') + '</div>';
   }
 
@@ -188,11 +206,6 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
         <div class="lc-composer-bar">
           <div class="lc-row" style="gap:10px;min-width:0;flex-wrap:wrap">
             <button type="button" class="lc-outline lc-row" data-act="upload" title="자료 첨부" style="height:30px;gap:5px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sub);font-size:11.5px;color:var(--ink-2);cursor:pointer">${LC.icon('plus', 13)} 자료 첨부${LC.DOCS.length ? ` (${LC.DOCS.length})` : ''}</button>
-            <label class="lc-row lc-meta" style="gap:5px;cursor:pointer"><input type="checkbox" id="pilotOptIn" ${P.pilot ? 'checked' : ''} ${P.thinking ? 'disabled' : ''}> 가상 계약 검토 파일럿</label>
-            ${P.pilot ? `<label class="lc-meta">쟁점 <select id="pilotIssue" ${P.thinking ? 'disabled' : ''} style="border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:#fff;color:var(--ink-2)">
-              <option value="rent-deduction" ${P.pilotIssue === 'rent-deduction' ? 'selected' : ''}>보증금에서 월세 공제</option>
-              <option value="clause-explanation" ${P.pilotIssue === 'clause-explanation' ? 'selected' : ''}>특약 설명</option>
-            </select></label>` : ''}
           </div>
           <div class="lc-row" style="flex:none">
             <span style="font-size:11px;color:var(--ink-4)">Enter 전송</span>
@@ -202,9 +215,23 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
           </div>
         </div>
       </div>
-      ${P.pilot ? `<div class="lc-meta" style="padding:8px 11px;border-radius:9px;background:var(--surface-sub);border:1px solid var(--border-sub);line-height:1.55">고정된 가상 계약만 사용하며 업로드 자료·붙인 판례는 사용하지 않습니다. 실제 사건의 법적 결론을 검증하는 기능이 아닙니다. 쟁점당 확인 질문 1회, 요청당 추가 검색 1회로 제한됩니다. 서버 재시작 시 상담 식별자가 바뀌어 예산이 이어지지 않습니다.
-      <details style="margin-top:4px"><summary style="cursor:pointer">사용할 가상 계약 보기</summary>가상 주택 임대차계약. 기간 2027-01-01부터 2028-12-31까지. 보증금 20,000,000원, 월 차임 700,000원. 특약: 임차인이 중도 퇴거하면 새 임차인이 들어올 때까지 차임을 부담하고, 임대인은 보증금에서 이를 공제할 수 있다. 별도의 중도 종료 합의는 계약서에 없음.</details></div>` : ''}
-      <div style="font-size:11px;color:var(--ink-4);text-align:center">법령·판례를 근거로 답변합니다 · 중요한 결정 전에는 근거 원문과 전문가 확인이 필요합니다</div>
+      <div class="lc-between" style="gap:10px;padding:0 4px">
+        <div style="font-size:11px;color:var(--ink-4)">법령·판례를 근거로 답변합니다 · 중요한 결정 전에는 근거 원문과 전문가 확인이 필요합니다</div>
+      </div>
+      <details class="lc-pilot-wrap"${P.pilot ? ' open' : ''}>
+        <summary class="lc-pilot-summary">체험 모드 · 가상 계약 검토 파일럿${P.pilot ? ' (켜짐)' : ''}</summary>
+        <div class="lc-pilot-body">
+          <div class="lc-row" style="gap:10px;flex-wrap:wrap">
+            <label class="lc-row lc-meta" style="gap:5px;cursor:pointer"><input type="checkbox" id="pilotOptIn" ${P.pilot ? 'checked' : ''} ${P.thinking ? 'disabled' : ''}> 가상 계약 검토 파일럿</label>
+            ${P.pilot ? `<label class="lc-meta">쟁점 <select id="pilotIssue" ${P.thinking ? 'disabled' : ''} style="border:1px solid var(--border);border-radius:6px;padding:2px 6px;background:#fff;color:var(--ink-2)">
+              <option value="rent-deduction" ${P.pilotIssue === 'rent-deduction' ? 'selected' : ''}>보증금에서 월세 공제</option>
+              <option value="clause-explanation" ${P.pilotIssue === 'clause-explanation' ? 'selected' : ''}>특약 설명</option>
+            </select></label>` : ''}
+          </div>
+          ${P.pilot ? `<div class="lc-meta" style="line-height:1.55">고정된 가상 계약만 사용하며 업로드 자료·붙인 판례는 사용하지 않습니다. 실제 사건의 법적 결론을 검증하는 기능이 아닙니다. 쟁점당 확인 질문 1회, 요청당 추가 검색 1회로 제한됩니다. 서버 재시작 시 상담 식별자가 바뀌어 예산이 이어지지 않습니다.
+          <details style="margin-top:4px"><summary style="cursor:pointer">사용할 가상 계약 보기</summary>가상 주택 임대차계약. 기간 2027-01-01부터 2028-12-31까지. 보증금 20,000,000원, 월 차임 700,000원. 특약: 임차인이 중도 퇴거하면 새 임차인이 들어올 때까지 차임을 부담하고, 임대인은 보증금에서 이를 공제할 수 있다. 별도의 중도 종료 합의는 계약서에 없음.</details></div>` : ''}
+        </div>
+      </details>
     </div>
   </div>
 </div>
@@ -215,12 +242,18 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
     return LC.evidenceRail({
       tab: P.railTab,
       footer: `
-<div class="lc-col" style="flex:none;border-top:1px solid var(--border-sub);padding:14px 18px">
-  <div class="lc-row" style="gap:6px">
-    <button class="lc-outline lc-btn-sub" data-act="refreshKb" id="refreshKnowledgeButton">지식베이스 새로고침</button>
-    <button class="lc-outline lc-btn-sub" data-act="clearKb" id="clearKnowledgeButton">비우기</button>
-  </div>
-  ${LC.traceBlock()}
+<div class="lc-rail-tools">
+  <button type="button" class="lc-link lc-between lc-btn-muted" data-act="toggleTools" style="width:100%;font-size:11px;letter-spacing:.08em">
+    <span>도구 · 처리 과정</span><span>${LC.S.toolsOpen ? '−' : '+'}</span>
+  </button>
+  ${LC.S.toolsOpen ? `
+  <div class="lc-col" style="gap:8px;padding-top:8px">
+    <div class="lc-row" style="gap:6px">
+      <button class="lc-outline lc-btn-sub" data-act="refreshKb" id="refreshKnowledgeButton">지식베이스 새로고침</button>
+      <button class="lc-outline lc-btn-sub" data-act="clearKb" id="clearKnowledgeButton">비우기</button>
+    </div>
+    ${LC.traceBlock()}
+  </div>` : ''}
 </div>`
     });
   }
