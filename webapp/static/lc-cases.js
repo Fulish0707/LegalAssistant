@@ -270,29 +270,36 @@
       keep();
     },
     acts: {
-      law: k => { Object.assign(P, { law: P.law === k ? null : k, art: null, para: null, scroll: 0 }); },
-      article: k => { Object.assign(P, { art: P.art === k ? null : k, para: null, scroll: 0 }); if (P.art) loadLaw(P.law); },
-      paragraph: k => { P.para = P.para === k ? null : k; P.scroll = 0; },
+      law: k => { Object.assign(P, { law: P.law === k ? null : k, art: null, para: null, scroll: 0 }); LC.S.sideOpen = false; },
+      article: k => { Object.assign(P, { art: P.art === k ? null : k, para: null, scroll: 0 }); LC.S.sideOpen = false; if (P.art) loadLaw(P.law); },
+      paragraph: k => { P.para = P.para === k ? null : k; P.scroll = 0; LC.S.sideOpen = false; },
       /* 경로의 한 칸을 누르면 그 아래 단계의 선택을 푼다 */
       crumb: k => { if (k === 'law') P.art = P.para = null; else if (k === 'article') P.para = null; },
-      resetDrill: () => { Object.assign(P, { law: null, art: null, para: null, scroll: 0 }); },
+      resetDrill: () => { Object.assign(P, { law: null, art: null, para: null, scroll: 0 }); LC.S.sideOpen = false; },
       search: () => { applyQuery(); return false; },
       clearQuery: () => { Object.assign(P, { applied: '', query: '', hits: [], hitsState: '' }); searchCases(); return false; },
       viewCase: k => { const c = P.cases.find(x => x.chunk_id === k); if (c) LC.openReader({ title: c.title, kind: c.kind, chunkId: k }); return false; },
       viewLaw: k => { LC.openReader({ title: P.law + ' ' + P.art, kind: '법령', chunkId: k }); return false; }
     },
     init: () => {
-      if (P.applied && !P.searched) { searchOwnDocuments(); searchCases(); }   /* 검색 도중에 탭을 떠났다 */
+      const qParam = new URLSearchParams(location.search).get('q');
+      if (qParam && qParam.trim()) {
+        P.query = qParam.trim();
+        P.applied = P.query;
+        history.replaceState(null, '', location.pathname);
+        searchOwnDocuments();
+        searchCases();
+      } else if (P.applied && !P.searched) { searchOwnDocuments(); searchCases(); }   /* 검색 도중에 탭을 떠났다 */
       else if (P.art) loadLaw(P.law);
       document.addEventListener('input', (e) => {
-        if (e.target.id === 'caseQuery') { P.query = e.target.value; keep(); }
+        if (e.target && e.target.id === 'caseQuery') { P.query = e.target.value; keep(); }
       });
       document.addEventListener('keydown', (e) => {
-        if (e.target.id === 'caseQuery' && e.key === 'Enter') { e.preventDefault(); applyQuery(); }
+        if (e.target && e.target.id === 'caseQuery' && e.key === 'Enter') { e.preventDefault(); applyQuery(); }
       });
       /* scroll은 위로 전파되지 않으므로 capture 단계에서 듣는다 */
       document.addEventListener('scroll', (e) => {
-        if (e.target.id === 'caseScroll') { P.scroll = e.target.scrollTop; keep(); }
+        if (e.target && e.target.id === 'caseScroll') { P.scroll = e.target.scrollTop; keep(); }
       }, true);
     }
   });

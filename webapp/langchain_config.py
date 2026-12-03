@@ -220,3 +220,39 @@ def delete_knowledge_base_source(user_id, source):
         return {"ok": False, "message": "Failed to delete source.", "deleted_count": 0}
 
 
+def get_knowledge_base_source_text(user_id, source):
+    """Return ordered extracted/OCR chunks for one user-owned uploaded document."""
+    vector_store = get_vector_store()
+    if vector_store is None or not user_id or not source:
+        return {"ok": False, "error": "not_found"}
+    try:
+        stored = vector_store.get(
+            where={"$and": [{"user_id": user_id}, {"source": source}]},
+            include=["documents", "metadatas"],
+        )
+        documents = stored.get("documents", []) or []
+        metadatas = stored.get("metadatas", []) or []
+        indexed = []
+        for idx, doc in enumerate(documents):
+            text = (doc or "").strip()
+            if not text:
+                continue
+            meta = metadatas[idx] if idx < len(metadatas) and isinstance(metadatas[idx], dict) else {}
+            chunk_idx = meta.get("chunk_index")
+            sort_key = chunk_idx if isinstance(chunk_idx, int) else idx
+            indexed.append((sort_key, idx, text))
+        if not indexed:
+            return {"ok": False, "error": "not_found"}
+        indexed.sort(key=lambda item: (item[0], item[1]))
+        chunks = [item[2] for item in indexed]
+        return {
+            "ok": True,
+            "source": source,
+            "chunk_count": len(chunks),
+            "chunks": chunks,
+            "text": "\n\n".join(chunks),
+        }
+    except Exception:
+        return {"ok": False, "error": "knowledge_base_failed"}
+
+

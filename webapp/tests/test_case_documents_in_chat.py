@@ -200,5 +200,47 @@ class ChatWithCaseDocumentsTests(ChatStreamBase):
         self.assertNotIn("확인 필요", final["chat_response"])
 
 
+class KnowledgeBasePreviewRouteTests(ChatStreamBase):
+    def _fake_store(self):
+        class Store:
+            def __init__(self):
+                self.rows = [
+                    ("두 번째 조항 내용", {"user_id": "owner-a", "source": "임대차계약서.pdf", "chunk_index": 1}),
+                    ("첫 번째 조항 내용", {"user_id": "owner-a", "source": "임대차계약서.pdf", "chunk_index": 0}),
+                    ("다른 사용자 문서", {"user_id": "owner-b", "source": "임대차계약서.pdf", "chunk_index": 0}),
+                ]
+
+            def get(self, where=None, include=None):
+                clauses = (where or {}).get("$and", [])
+                want = {k: v for c in clauses for k, v in c.items()}
+                docs, metas = [], []
+                for doc, meta in self.rows:
+                    if all(meta.get(k) == v for k, v in want.items()):
+                        docs.append(doc)
+                        metas.append(meta)
+                return {"documents": docs, "metadatas": metas}
+
+        return Store()
+
+    def test_get_knowledge_base_source_orders_chunks_and_isolates_workspaces(self):
+        import langchain_config
+
+        store = self._fake_store()
+        with mock.patch.object(langchain_config, "get_vector_store", lambda: store):
+            self.as_browser("owner-a")
+            ok_resp = self.client.get("/knowledge_base/source?source=임대차계약서.pdf")
+            self.assertEqual(ok_resp.status_code, 200)
+            payload = ok_resp.get_json()
+            self.assertEqual(payload["chunk_count"], 2)
+            self.assertEqual(payload["text"], "첫 번째 조항 내용\n\n두 번째 조항 내용")
+
+            missing_resp = self.client.get("/knowledge_base/source?source=없는파일.pdf")
+            self.assertEqual(missing_resp.status_code, 404)
+
+            self.as_browser("owner-c")
+            other_resp = self.client.get("/knowledge_base/source?source=임대차계약서.pdf")
+            self.assertEqual(other_resp.status_code, 404)
+
+
 if __name__ == "__main__":
     unittest.main()

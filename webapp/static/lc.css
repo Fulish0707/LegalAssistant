@@ -77,9 +77,14 @@ textarea::placeholder, input::placeholder { color: var(--ink-4); }
 .lc-rail.is-closed { display: none; }
 
 /* Sidebar Matters */
-.lc-matter { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; padding: 10px 11px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
+.lc-menu-btn { display: none; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-2); cursor: pointer; flex: none; }
+.lc-side-backdrop { position: absolute; inset: 0; z-index: 25; background: rgba(16, 19, 24, .28); }
+.lc-matter { display: flex; align-items: center; gap: 4px; width: 100%; border: 1px solid transparent; border-radius: 10px; background: transparent; padding-right: 4px; }
 .lc-matter:hover { background: var(--surface-warm); }
 .lc-matter.is-active { background: var(--surface); border-color: var(--border); box-shadow: var(--sh-sm); }
+.lc-matter-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 8px 10px 11px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.lc-matter-del { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-4); cursor: pointer; }
+.lc-matter-del:hover { color: var(--danger); background: var(--danger-bg); }
 
 /* Chat Header, Hero & Scenario Cards */
 .lc-chat-bar { flex: none; height: 44px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--border-sub); background: rgba(255, 255, 255, .72); }
@@ -200,6 +205,14 @@ button[data-act]:focus-visible, a:focus-visible, textarea:focus-visible, input:f
 .lc-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
 .lc-doc-row { display: grid; grid-template-columns: 1fr 116px 88px 110px; gap: 12px; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border-sub); font-size: var(--fs-body); }
 .lc-doc-head { padding: 12px 20px; background: var(--surface-sub); font-size: 10.5px; font-weight: 600; letter-spacing: .12em; color: var(--ink-4); }
+.lc-doc-name-btn { border: 0; background: transparent; padding: 0; font-weight: 500; color: var(--ink); text-align: left; cursor: pointer; }
+.lc-doc-name-btn:hover { color: var(--accent); text-decoration: underline; }
+.lc-doc-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 2px; }
+.lc-doc-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 210px; padding: 3px 9px; border: 1px solid var(--accent-border); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 500; cursor: pointer; }
+.lc-doc-chip:hover { border-color: var(--accent); }
+.lc-quick-modal { width: min(560px, 92vw); max-height: 76vh; height: auto; }
+.lc-quick-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: 9px; background: transparent; text-align: left; cursor: pointer; color: var(--ink); }
+.lc-quick-item:hover { background: var(--surface-sub); border-color: var(--border-sub); }
 .lc-log-line { font-family: var(--font-mono); font-size: 10.5px; line-height: 1.65; color: var(--ink-3); }
 
 /* Responsive Breakpoints */
@@ -210,7 +223,10 @@ button[data-act]:focus-visible, a:focus-visible, textarea:focus-visible, input:f
 }
 @media (max-width: 860px) {
   .lc-grid { grid-template-columns: minmax(0, 1fr); }
-  .lc-side, .lc-ksearch { display: none; }
+  .lc-menu-btn { display: inline-flex; }
+  .lc-side { display: none; position: absolute; top: 0; left: 0; bottom: 0; z-index: 30; width: min(272px, 84vw); box-shadow: 8px 0 28px rgba(15, 18, 24, .16); }
+  .lc-side.is-open { display: flex; }
+  .lc-ksearch { display: none; }
   .lc-starter-grid { grid-template-columns: minmax(0, 1fr); }
   .lc-rail { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; width: min(360px, 92vw); box-shadow: -8px 0 28px rgba(15, 18, 24, .16); }
 }
