@@ -170,7 +170,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       ${!P.thinking && P.questions.length ? `
       <div class="lc-col" style="gap:7px">
         <div class="lc-meta">아래 질문에 답하시면 사건에 맞춰 더 좁혀서 안내합니다</div>
-        ${P.questions.map(q => `<button class="lc-outline" data-act="answer" data-key="${esc(q)}" style="text-align:left;padding:10px 14px;border:1px solid ${P.answering === q ? a : 'var(--border)'};border-radius:11px;background:#fff;font-size:13px;line-height:1.6;color:var(--ink-2);cursor:pointer">${esc(q)}</button>`).join('')}
+        ${P.questions.map(q => `<button type="button" class="lc-question-btn${P.answering === q ? ' is-on' : ''}" data-act="answer" data-key="${esc(q)}">${esc(q)}</button>`).join('')}
       </div>` : ''}
 
       ${P.thinking && P.writing ? `
@@ -213,7 +213,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
         <textarea id="userInput" rows="2" placeholder="${P.answering ? '답을 적어 주세요.' : '상황을 적어주시면 법령과 판례를 찾아 설명해 드립니다.'}">${esc(P.draft)}</textarea>
         <div class="lc-composer-bar">
           <div class="lc-row" style="gap:10px;min-width:0;flex-wrap:wrap">
-            <button type="button" class="lc-outline lc-row" data-act="upload" title="자료 첨부" style="height:30px;gap:5px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-sub);font-size:11.5px;color:var(--ink-2);cursor:pointer">${LC.icon('plus', 13)} 자료 첨부${LC.DOCS.length ? ` (${LC.DOCS.length})` : ''}</button>
+            <button type="button" class="lc-upload-btn" data-act="upload" title="자료 첨부">${LC.icon('plus', 13)} 자료 첨부${LC.DOCS.length ? ` (${LC.DOCS.length})` : ''}</button>
           </div>
           <div class="lc-row" style="flex:none">
             <span style="font-size:11px;color:var(--ink-4)">Enter 전송</span>

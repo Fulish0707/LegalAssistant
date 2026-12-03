@@ -79,10 +79,6 @@ window.LC = window.LC || {};
     return send();
   };
 
-  LC.chip = on =>
-    'display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;border:0;background:' +
-    (on ? '#eaf1f7' : 'transparent') + ';color:' + (on ? a : '#3b4048') + ';font-size:12.5px;font-weight:' + (on ? '600' : '400') + ';cursor:pointer';
-
   LC.bar = score =>
     '<span class="lc-meter"><span class="lc-meter-fill" style="width:' + LC.pct(score) + '"></span></span>';
 
@@ -257,8 +253,8 @@ window.LC = window.LC || {};
         </span>
       </div>
       ${kinds.length > 2 ? `
-      <div style="display:flex;gap:4px;border-bottom:1px solid var(--border-sub)">
-        ${kinds.map(k => `<button class="lc-tab" data-act="railTab" data-key="${LC.esc(k)}" style="padding:8px 10px;border:0;border-bottom:2px solid ${tab === k ? a : 'transparent'};background:transparent;font-size:12px;font-weight:500;color:${tab === k ? 'var(--ink)' : 'var(--ink-4)'};cursor:pointer">${LC.esc(k)}</button>`).join('')}
+      <div class="lc-tabs">
+        ${kinds.map(k => `<button type="button" class="lc-tab${tab === k ? ' is-on' : ''}" data-act="railTab" data-key="${LC.esc(k)}">${LC.esc(k)}</button>`).join('')}
       </div>` : ''}
     </div>
 
@@ -305,7 +301,7 @@ window.LC = window.LC || {};
     return `
 <div class="lc-modal-bg" data-act="closeReader">
   <div class="lc-modal" data-act="readerBody" role="dialog" aria-modal="true" aria-label="${LC.esc(r.title)}">
-    <div class="lc-between" style="flex:none;align-items:flex-start;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border)">
+    <div class="lc-between lc-modal-head">
       <div class="lc-col" style="gap:5px;min-width:0">
         <span class="lc-label">${LC.esc(r.kind)}</span>
         <span style="font-family:var(--font-serif);font-size:16.5px;font-weight:700;line-height:1.5">${LC.esc(r.title)}</span>
@@ -316,7 +312,7 @@ window.LC = window.LC || {};
       </div>
     </div>
     <div id="readerText">${body}</div>
-    <div style="flex:none;padding:10px 24px;border-top:1px solid var(--border-sub);font-size:11px;color:var(--ink-4)">${footText}</div>
+    <div class="lc-modal-foot">${footText}</div>
   </div>
 </div>`;
   };
@@ -410,6 +406,14 @@ ${LC.S.traceOpen ? `
     const keep = (document.getElementById('thread') || {}).scrollTop;
     const keepSources = (document.getElementById('knowledgeSources') || {}).scrollTop;
     const keepReader = (document.getElementById('readerText') || {}).scrollTop;
+    const active = document.activeElement;
+    const focusInfo = active ? {
+      id: active.id || '',
+      act: active.dataset && active.dataset.act ? active.dataset.act : '',
+      key: active.dataset && active.dataset.key != null ? String(active.dataset.key) : '',
+      selStart: typeof active.selectionStart === 'number' ? active.selectionStart : null,
+      selEnd: typeof active.selectionEnd === 'number' ? active.selectionEnd : null,
+    } : null;
 
     app.innerHTML = `
 <div class="lc-app" data-scale="${LC.esc(LC.S.scale)}" style="--accent:${a}">
@@ -450,6 +454,25 @@ ${LC.reader()}${LC.quickModal()}
       LC.readerJump = false;
     }
     if (LC.page.afterRender) LC.page.afterRender();
+    if (focusInfo && !LC.S.quickOpen && !LC.S.reader) {
+      let nextFocus = focusInfo.id ? document.getElementById(focusInfo.id) : null;
+      if (!nextFocus && focusInfo.act && typeof document.querySelector === 'function') {
+        const candidates = document.querySelectorAll ? document.querySelectorAll('[data-act="' + focusInfo.act + '"]') : [];
+        for (let i = 0; i < candidates.length; i++) {
+          const item = candidates[i];
+          if ((item.dataset && item.dataset.key != null ? String(item.dataset.key) : '') === focusInfo.key) {
+            nextFocus = item;
+            break;
+          }
+        }
+      }
+      if (nextFocus && typeof nextFocus.focus === 'function') {
+        nextFocus.focus();
+        if (focusInfo.selStart !== null && typeof nextFocus.setSelectionRange === 'function') {
+          nextFocus.setSelectionRange(focusInfo.selStart, focusInfo.selEnd);
+        }
+      }
+    }
   };
 
   /* ---------- 공통 동작 ---------- */

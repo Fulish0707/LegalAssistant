@@ -156,11 +156,14 @@
   <div class="lc-col" style="gap:7px;padding:0 8px 14px;border-bottom:1px solid var(--border-sub)">
     <span style="font-size:11px;color:var(--ink-4)">${esc(row.label)}</span>
     <div class="lc-col" style="gap:4px;max-height:38vh;overflow-y:auto">
-      ${row.items.map(it => `
-      <button class="lc-ghost" data-act="${row.act}" data-key="${esc(it.key)}" title="${esc(it.key)}" style="${LC.chip(row.on === it.key)}">
+      ${row.items.map(it => {
+        const on = row.on === it.key;
+        return `
+      <button type="button" class="lc-chip${on ? ' is-on' : ''}" data-act="${row.act}" data-key="${esc(it.key)}" title="${esc(it.key)}">
         <span class="lc-trunc">${esc(it.key)}</span>
-        <span class="lc-mono" style="margin-left:auto;flex:none;font-size:10px;color:${row.on === it.key ? a : 'var(--ink-4)'}">${it.count}</span>
-      </button>`).join('')}
+        <span class="lc-chip-count">${it.count}</span>
+      </button>`;
+      }).join('')}
     </div>
   </div>`).join('')}
   ${P.law ? `<button class="lc-link lc-btn-muted" data-act="resetDrill" style="align-self:flex-start;margin:0 8px;font-size:11.5px;text-decoration:underline">선택 모두 해제</button>` : ''}

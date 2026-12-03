@@ -16,7 +16,7 @@
     ${KINDS.map(k => {
       const on = P.filter === k;
       const cnt = k === '전체' ? LC.DOCS.length : LC.DOCS.filter(d => d.kind === k).length;
-      return `<button class="lc-ghost" data-act="filter" data-key="${esc(k)}" style="${LC.chip(on)}"><span>${esc(k)}</span><span class="lc-mono" style="margin-left:auto;flex:none;font-size:10px;color:${on ? a : 'var(--ink-4)'}">${cnt}</span></button>`;
+      return `<button type="button" class="lc-chip${on ? ' is-on' : ''}" data-act="filter" data-key="${esc(k)}"><span>${esc(k)}</span><span class="lc-chip-count">${cnt}</span></button>`;
     }).join('')}
   </div>
   ${LC.matterList()}
@@ -95,14 +95,20 @@
       document.addEventListener('change', (e) => {
         if (e.target.id === 'fileUpload' && e.target.files.length) LC.uploadFile(e.target.files[0]);
       });
-      const inZone = e => e.target.closest && e.target.closest('#dropZone');
-      document.addEventListener('dragover', e => { if (inZone(e)) { e.preventDefault(); if (!P.drag) { P.drag = true; LC.render(); } } });
-      document.addEventListener('dragleave', e => { if (inZone(e) && P.drag) { P.drag = false; LC.render(); } });
+      const inZone = e => e.target && e.target.closest && e.target.closest('#dropZone');
+      const setDrag = (on) => {
+        if (P.drag === on) return;
+        P.drag = on;
+        const z = document.getElementById('dropZone');
+        if (z && z.classList && typeof z.classList.toggle === 'function') z.classList.toggle('is-drag', on);
+      };
+      document.addEventListener('dragover', e => { if (inZone(e)) { e.preventDefault(); setDrag(true); } });
+      document.addEventListener('dragleave', e => { if (inZone(e)) setDrag(false); });
       document.addEventListener('drop', e => {
         if (!inZone(e)) return;
-        e.preventDefault(); P.drag = false;
+        e.preventDefault(); setDrag(false);
         const f = e.dataTransfer && e.dataTransfer.files[0];
-        if (f) LC.uploadFile(f); else LC.render();
+        if (f) LC.uploadFile(f);
       });
     }
   });

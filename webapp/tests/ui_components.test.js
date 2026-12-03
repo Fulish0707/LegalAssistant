@@ -504,3 +504,50 @@ test('active matter row embeds deleteCase button once conversation has messages'
   await settle();
   assert.match(h.elements.app.innerHTML, /class="lc-matter-del" data-act="deleteCase"/);
 });
+
+test('lc.css removes !important overrides and dragover toggles dropZone class without full render', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../static/lc.css'), 'utf8');
+  assert.doesNotMatch(css, /!important/);
+  assert.match(css, /\.lc-chip\.is-on/);
+  assert.match(css, /\.lc-tabs/);
+
+  const h = fullHarness({ pageFile: 'lc-docs.js' });
+  const toggled = [];
+  const dropZone = { classList: { toggle(cls, on) { toggled.push([cls, on]); } } };
+  const origGet = h.context.document.getElementById;
+  h.context.document.getElementById = id => (id === 'dropZone' ? dropZone : origGet(id));
+
+  let renders = 0;
+  const origRender = h.LC.render;
+  h.LC.render = () => { renders += 1; return origRender(); };
+
+  const inZoneEvt = { target: { closest: sel => (sel === '#dropZone' ? dropZone : null) }, preventDefault() {} };
+  h.emit('dragover', inZoneEvt);
+  h.emit('dragleave', inZoneEvt);
+  assert.equal(renders, 0);
+  assert.equal(toggled[0][0], 'is-drag');
+  assert.equal(toggled[0][1], true);
+  assert.equal(toggled[1][0], 'is-drag');
+  assert.equal(toggled[1][1], false);
+});
+
+test('LC.render preserves active input focus and cursor selection across re-renders', async () => {
+  const h = fullHarness();
+  await settle();
+  let focused = 0;
+  let range = null;
+  const userInput = {
+    id: 'userInput',
+    style: {},
+    scrollHeight: 40,
+    focus() { focused += 1; },
+    setSelectionRange(s, e) { range = [s, e]; },
+  };
+  h.context.document.activeElement = { id: 'userInput', selectionStart: 3, selectionEnd: 5 };
+  const origGet = h.context.document.getElementById;
+  h.context.document.getElementById = id => (id === 'userInput' ? userInput : origGet(id));
+
+  h.LC.render();
+  assert.equal(focused, 1);
+  assert.deepEqual(range, [3, 5]);
+});
