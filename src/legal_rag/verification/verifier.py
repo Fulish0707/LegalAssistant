@@ -30,11 +30,14 @@ class Verifier:
         own_clauses, prior = set(own_clauses), set(prior_refs)
         prior.update(case for reference in list(prior) for case in extract_case_refs(reference))
         by_id = bundle.by_id()
-        exempt: set[str] = set()
+        exempt_exact: set[str] = set()
+        exempt_bare_articles: set[str] = set()
         for user_ref in user_refs:
-            exempt.add(user_ref)
-            exempt.update(ref.article for ref in extract_statute_refs(user_ref))
-            exempt.update(extract_case_refs(user_ref))
+            exempt_exact.add(user_ref)
+            for ref in extract_statute_refs(user_ref):
+                exempt_exact.add(ref.render())
+                exempt_bare_articles.add(ref.article)
+            exempt_exact.update(extract_case_refs(user_ref))
         evidence_statutes: set[str] = set()
         evidence_cases: set[str] = set()
         for item in bundle.items:
@@ -63,7 +66,11 @@ class Verifier:
         statute_refs = extract_statute_refs(text)
         repeated_laws = {ref.law_name for ref in statute_refs if ref.law_name and ref.render() in prior}
         for ref in statute_refs:
-            if ref.render() in exempt or ref.article in exempt or (ref.law_name is None and ref.article in own_clauses):
+            if (
+                ref.render() in exempt_exact
+                or (ref.law_name is None and ref.article in exempt_bare_articles)
+                or (ref.law_name is None and ref.article in own_clauses)
+            ):
                 continue
             if any(f"{law} {ref.article}" in prior for law in ([ref.law_name] if ref.law_name else repeated_laws)):
                 continue
@@ -71,7 +78,7 @@ class Verifier:
                 issues.append(VerificationIssue(kind="statute_not_in_evidence", detail=ref.render()))
         case_refs = extract_case_refs(text)
         for case in case_refs:
-            if case in exempt or case in prior:
+            if case in exempt_exact or case in prior:
                 continue
             if case not in evidence_cases:
                 issues.append(VerificationIssue(kind="case_not_in_evidence", detail=case))
@@ -87,18 +94,28 @@ class Verifier:
     def _block_supports(evidence: Evidence, reference: str) -> bool:
         haystack = " ".join([*evidence.header.values(), evidence.text])
         statute_refs = extract_statute_refs(reference)
-        if statute_refs:
-            ref = statute_refs[0]
-            header_article = evidence.header.get("Article")
-            header_law = evidence.header.get("Law")
-            in_header = header_article == ref.article and (ref.law_name is None or header_law == ref.law_name)
-            in_text = any(found.article == ref.article and (ref.law_name is None or found.law_name in (None, ref.law_name)) for found in extract_statute_refs(haystack))
-            return in_header or in_text
         cases = extract_case_refs(reference)
+        if not statute_refs and not cases:
+            # A label naming no article or case number ("서울고등법원 판결") asserts no authority. The
+            # model writes one when the block has no case number, and demanding the string in the
+            # block stripped 22 of 80 Gemini answers (2026-10-05). The source id still has to exist,
+            # and every article or case number in the answer text is checked separately.
+            return True
+        header_article = evidence.header.get("Article")
+        header_law = evidence.header.get("Law")
+        haystack_statutes = extract_statute_refs(haystack)
+        for ref in statute_refs:
+            in_header = header_article == ref.article and (ref.law_name is None or header_law == ref.law_name)
+            in_text = any(
+                found.article == ref.article and (ref.law_name is None or found.law_name in (None, ref.law_name))
+                for found in haystack_statutes
+            )
+            if not (in_header or in_text):
+                return False
         if cases:
-            return cases[0] in extract_case_refs(haystack) or evidence.header.get("Case number") == cases[0]
-        # A label naming no article or case number ("서울고등법원 판결") asserts no authority. The
-        # model writes one when the block has no case number, and demanding the string in the
-        # block stripped 22 of 80 Gemini answers (2026-10-05). The source id still has to exist,
-        # and every article or case number in the answer text is checked separately.
+            haystack_cases = set(extract_case_refs(haystack))
+            header_case = evidence.header.get("Case number")
+            for case in cases:
+                if case not in haystack_cases and header_case != case:
+                    return False
         return True

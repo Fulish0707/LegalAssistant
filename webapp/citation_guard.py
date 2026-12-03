@@ -17,6 +17,8 @@ _CASE_TYPES = (
     "다|도|두|누|나|라|마|노|오|모|르|므|드|느|브|스|수|무|어|우|주|구|카|타|허|후|헌|초|즈|재|하|바"
 )
 CASE_RE = re.compile(rf"(?<![0-9])\d{{2,4}}(?:{_CASE_TYPES})\d{{1,7}}(?![0-9])")
+_CASE_SPACE = r"[ \t\u00a0\u3000]*"
+_SPACED_CASE_RE = re.compile(rf"(?<![0-9])\d{{2,4}}{_CASE_SPACE}(?:{_CASE_TYPES}){_CASE_SPACE}\d{{1,7}}(?![0-9])")
 
 
 def _squash(text):
@@ -60,8 +62,10 @@ def unsupported_citations(answer, evidence_texts, own_clauses=()):
         label = f"{law} {match.group('art')}" if law else match.group("art")
         if not found and label not in missing:
             missing.append(label)
-    for case in CASE_RE.findall(answer or ""):
-        if case not in evidence and case not in missing:
+    evidence_cases = set(CASE_RE.findall(evidence))
+    for match in _SPACED_CASE_RE.finditer(answer or ""):
+        case = _squash(match.group(0))
+        if case not in evidence_cases and case not in missing:
             missing.append(case)
     return missing
 
@@ -74,7 +78,8 @@ def named_citations(text):
     """
     named = [match.group(0) for match in STATUTE_RE.finditer(text or "")
              if match.group("law") and _squash(match.group("law")) not in _GENERIC_LAW_WORDS]
-    return named + CASE_RE.findall(text or "")
+    cases = [_squash(match.group(0)) for match in _SPACED_CASE_RE.finditer(text or "")]
+    return named + cases
 
 
 def annotate_unsupported(answer, missing):
