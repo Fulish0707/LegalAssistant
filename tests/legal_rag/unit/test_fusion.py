@@ -152,3 +152,99 @@ def test_leg_floor_applies_to_each_query_list_of_a_multi_query_search():
     assert "rewrite-top" not in {h.chunk.id for h in RRFFuser(rrf_k=60).fuse(q1 + q2, k=4)}
     fused = RRFFuser(rrf_k=60, leg_floor=1).fuse(q1 + q2, k=4)
     assert {h.chunk.id for h in fused} == {"a1", "a2", "a3", "rewrite-top"}
+
+
+# --- per-document deduplication --------------------------------------------------------
+
+
+def _doc_hit(chunk_id: str, doc_id: str, doc_type: DocumentType, score: float, retriever: str = "dense"):
+    chunk = Chunk(
+        id=chunk_id,
+        document_id=doc_id,
+        document_type=doc_type,
+        path="p",
+        order=0,
+        text=f"text-{chunk_id}",
+        title="t",
+        metadata=ChunkMetadata(dataset="d", corpus_version="v"),
+    )
+    return ScoredChunk(chunk=chunk, score=score, retriever=retriever)
+
+
+class _DescendingReranker:
+    """Reranker stub that scores by inverse chunk order to control exact rerank ranking."""
+
+    def __init__(self, order: list[str]) -> None:
+        self._rank = {cid: len(order) - idx for idx, cid in enumerate(order)}
+
+    def rerank(self, query: str, candidates: list[ScoredChunk], k: int) -> list[ScoredChunk]:
+        ordered = sorted(candidates, key=lambda h: self._rank.get(h.chunk.id, 0), reverse=True)
+        return [
+            ScoredChunk(chunk=h.chunk, score=float(self._rank.get(h.chunk.id, 0)), retriever="reranked")
+            for h in ordered[:k]
+        ]
+
+
+def test_hybrid_max_chunks_per_doc_dedups_judgments_and_promotes_next_doc():
+    j1_a = _doc_hit("j1-a", "case-1", DocumentType.judgment, 0.9)
+    j1_b = _doc_hit("j1-b", "case-1", DocumentType.judgment, 0.8)
+    j2_a = _doc_hit("j2-a", "case-2", DocumentType.judgment, 0.7)
+    reranker = _DescendingReranker(["j1-a", "j1-b", "j2-a"])
+
+    unbounded = HybridRetriever(
+        [_Stub("v:dense", [j1_a, j1_b, j2_a])],
+        RRFFuser(60),
+        reranker,
+        k_leg=5,
+        k_fused=10,
+        max_chunks_per_doc=None,
+    )
+    assert [h.chunk.id for h in unbounded.retrieve_many(["q"], k=2)] == ["j1-a", "j1-b"]
+
+    dedup1 = HybridRetriever(
+        [_Stub("v:dense", [j1_a, j1_b, j2_a])],
+        RRFFuser(60),
+        reranker,
+        k_leg=5,
+        k_fused=10,
+        max_chunks_per_doc=1,
+    )
+    hits = dedup1.retrieve_many(["q"], k=2)
+    assert [h.chunk.id for h in hits] == ["j1-a", "j2-a"]
+    assert [cid for cid, _ in dedup1.last_trace["reranked"]] == ["j1-a", "j2-a"]
+
+
+def test_hybrid_max_chunks_per_doc_keeps_multiple_statute_articles_from_same_law():
+    s1 = _doc_hit("law1-art10", "statute:law-1", DocumentType.statute, 0.95)
+    s2 = _doc_hit("law1-art20", "statute:law-1", DocumentType.statute, 0.90)
+    j1 = _doc_hit("j1-a", "case-1", DocumentType.judgment, 0.85)
+    reranker = _DescendingReranker(["law1-art10", "law1-art20", "j1-a"])
+
+    hybrid = HybridRetriever(
+        [_Stub("statute-api-full-v1:dense", [s1, s2]), _Stub("civil-v2:dense", [j1])],
+        RRFFuser(60),
+        reranker,
+        k_leg=5,
+        k_fused=10,
+        max_chunks_per_doc=1,
+        dedup_exclude_document_types=("statute",),
+    )
+    hits = hybrid.retrieve_many(["q"], k=3)
+    assert [h.chunk.id for h in hits] == ["law1-art10", "law1-art20", "j1-a"]
+
+
+def test_select_legs_preserves_per_doc_dedup_settings():
+    from legal_rag.factory import select_legs
+
+    hybrid = HybridRetriever(
+        [_Stub("v:dense", []), _Stub("v:sparse", [])],
+        RRFFuser(60),
+        NoopReranker(),
+        k_leg=5,
+        k_fused=10,
+        max_chunks_per_doc=1,
+        dedup_exclude_document_types=("statute", "decision"),
+    )
+    narrowed = select_legs(hybrid, "dense")
+    assert narrowed.max_chunks_per_doc == 1
+    assert narrowed.dedup_exclude_document_types == frozenset({"statute", "decision"})
