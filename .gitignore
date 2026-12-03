@@ -18,7 +18,11 @@ chroma_db/
 .ipynb_checkpoints/
 .vscode/
 .worktrees/
-.claude/worktrees/
+.claude/
+.agents/
+.codex/
+.DS_Store
+*.log
 
 # Tool caches (they also write their own .gitignore, but do not rely on that)
 .pytest_cache/
@@ -34,4 +38,4 @@ data/**
 
 # Local fine-tuning environments and model artifacts
 .venv-qlora/
-models/adapters/
+models/

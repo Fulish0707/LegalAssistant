@@ -3,8 +3,15 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import sys
 from pathlib import Path
 from typing import Any
+
+_PREP_DIR = str(Path(__file__).resolve().parent)
+if _PREP_DIR not in sys.path:
+    sys.path.insert(0, _PREP_DIR)
+
+import common  # noqa: E402
 
 
 DEFAULT_CHUNK_SIZE = 3500
@@ -27,87 +34,12 @@ logger = logging.getLogger(__name__)
 # ============================================================
 
 def read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        with path.open("r", encoding="utf-8-sig") as f:
-            return json.load(f)
-
-    except Exception as e:
-        logger.warning(
-            "JSON 읽기 실패: %s | %s",
-            path,
-            e,
-        )
-        return None
+    return common.read_json(path, log=logger)
 
 
-def write_jsonl(
-    path: Path,
-    records: list[dict[str, Any]],
-) -> None:
-
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    with path.open("w", encoding="utf-8") as f:
-
-        for record in records:
-
-            f.write(
-                json.dumps(
-                    record,
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-
-
-def normalize_text(text: str) -> str:
-
-    if not text:
-        return ""
-
-    text = text.replace("\x00", "")
-    text = text.replace("\r\n", "\n")
-    text = text.replace("\r", "\n")
-
-    lines = []
-
-    for line in text.splitlines():
-
-        line = line.strip()
-
-        if line:
-            lines.append(line)
-
-    return "\n".join(lines)
-
-
-def normalize_sentences(
-    sentences: Any,
-) -> str:
-
-    if isinstance(sentences, str):
-        return normalize_text(sentences)
-
-    if isinstance(sentences, list):
-
-        result = []
-
-        for item in sentences:
-
-            if not isinstance(item, str):
-                continue
-
-            cleaned = normalize_text(item)
-
-            if cleaned:
-                result.append(cleaned)
-
-        return "\n".join(result)
-
-    return ""
+write_jsonl = common.write_jsonl
+normalize_text = common.normalize_text
+normalize_sentences = common.normalize_sentences
 
 
 # ============================================================
@@ -591,249 +523,44 @@ def extract_qa(
 # Chunking
 # ============================================================
 
-def chunk_text(
-    text: str,
-    chunk_size: int,
-    overlap: int,
-) -> list[str]:
-
-    if chunk_size <= 0:
-        raise ValueError(
-            "chunk_size는 0보다 커야 합니다."
-        )
-
-    if overlap < 0:
-        raise ValueError(
-            "overlap은 0 이상이어야 합니다."
-        )
-
-    if overlap >= chunk_size:
-        raise ValueError(
-            "overlap은 chunk_size보다 작아야 합니다."
-        )
-
-    chunks = []
-
-    start = 0
-    text_length = len(text)
-
-    while start < text_length:
-
-        end = min(
-            start + chunk_size,
-            text_length,
-        )
-
-        chunk = text[start:end]
-
-        if end < text_length:
-
-            search_start = max(
-                0,
-                len(chunk) - 700,
-            )
-
-            tail = chunk[
-                search_start:
-            ]
-
-            candidates = [
-                tail.rfind("\n"),
-                tail.rfind("다."),
-                tail.rfind("함."),
-                tail.rfind(". "),
-            ]
-
-            best_position = max(
-                candidates
-            )
-
-            if best_position > 0:
-
-                actual_end = (
-                    search_start
-                    + best_position
-                    + 1
-                )
-
-                chunk = chunk[
-                    :actual_end
-                ]
-
-                end = (
-                    start
-                    + actual_end
-                )
-
-        chunk = chunk.strip()
-
-        if len(chunk) >= MIN_CHUNK_SIZE:
-            chunks.append(chunk)
-
-        if end >= text_length:
-            break
-
-        start = max(
-            end - overlap,
-            start + 1,
-        )
-
-    return chunks
+def chunk_text(text: str, chunk_size: int, overlap: int) -> list[str]:
+    return common.chunk_text(
+        text,
+        chunk_size,
+        overlap,
+        min_chunk_size=MIN_CHUNK_SIZE,
+        boundaries=common.DEFAULT_BOUNDARIES,
+        search_window=700,
+        include_delimiter_len=False,
+    )
 
 
-def create_chunks(
-    documents: list[dict[str, Any]],
-    chunk_size: int,
-    overlap: int,
-) -> list[dict[str, Any]]:
-
-    result = []
-
-    for document in documents:
-
-        chunks = chunk_text(
-            document["text"],
-            chunk_size,
-            overlap,
-        )
-
-        total_chunks = len(chunks)
-
-        for index, chunk in enumerate(
-            chunks
-        ):
-
-            result.append(
-                {
-                    "chunk_id": (
-                        f"{document['document_id']}"
-                        f"_chunk_{index:04d}"
-                    ),
-
-                    "document_id": (
-                        document[
-                            "document_id"
-                        ]
-                    ),
-
-                    "legal_domain": (
-                        document[
-                            "legal_domain"
-                        ]
-                    ),
-
-                    "document_type": (
-                        document[
-                            "document_type"
-                        ]
-                    ),
-
-                    "chunk_index": index,
-
-                    "total_chunks": (
-                        total_chunks
-                    ),
-
-                    "title": document.get(
-                        "title"
-                    ),
-
-                    "authority": document.get(
-                        "authority"
-                    ),
-
-                    "date": document.get(
-                        "date"
-                    ),
-
-                    "text": chunk,
-
-                    "metadata": document.get(
-                        "metadata",
-                        {},
-                    ),
-                }
-            )
-
-    return result
+def create_chunks(documents: list[dict[str, Any]], chunk_size: int, overlap: int) -> list[dict[str, Any]]:
+    return common.create_chunks(
+        documents,
+        chunk_size,
+        overlap,
+        chunk_fn=chunk_text,
+        chunk_id_fn=lambda doc, index: f"{doc['document_id']}_chunk_{index:04d}",
+    )
 
 
 # ============================================================
 # Deduplication
 # ============================================================
 
-def deduplicate_documents(
-    documents: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-
-    unique = {}
-
-    for document in documents:
-
-        key = (
-            document[
-                "document_type"
-            ],
-            document[
-                "document_id"
-            ],
-        )
-
-        if key not in unique:
-
-            unique[key] = document
-
-            continue
-
-        existing = unique[key]
-
-        if (
-            len(document["text"])
-            >
-            len(existing["text"])
-        ):
-            unique[key] = document
-
-    return list(
-        unique.values()
+def deduplicate_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return common.deduplicate_documents(
+        documents,
+        key_fn=lambda doc: (doc["document_type"], doc["document_id"]),
     )
 
 
-def deduplicate_qa(
-    records: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-
-    seen = set()
-
-    result = []
-
-    for qa in records:
-
-        key = (
-            qa.get(
-                "document_id"
-            ),
-
-            qa.get(
-                "document_type"
-            ),
-
-            qa.get(
-                "question"
-            ),
-
-            qa.get(
-                "answer"
-            ),
-        )
-
-        if key in seen:
-            continue
-
-        seen.add(key)
-
-        result.append(qa)
-
+def deduplicate_qa(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result, _ = common.deduplicate_qa_records(
+        records,
+        key_fn=lambda qa: (qa.get("document_id"), qa.get("document_type"), qa.get("question"), qa.get("answer")),
+    )
     return result
 
 

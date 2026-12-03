@@ -169,14 +169,14 @@ def analyze_document(file_path, file_extension, user_instructions, llm, prompt_t
             analysis_mode=analysis_mode,
             question=question,
         )
-        
+
         formatted_prompt_messages = prompt_template.format_messages(
-            current_document_draft="", 
-            retrieved_context="", 
-            chat_history=[], 
+            current_document_draft="",
+            retrieved_context="",
+            chat_history=[],
             input=report_generation_input
         )
-        
+
         # Reserved once the document is readable: an unreadable upload costs no daily request.
         if quota_reserver is not None:
             quota_result = quota_reserver()
@@ -189,7 +189,7 @@ def analyze_document(file_path, file_extension, user_instructions, llm, prompt_t
         report_html = flag_unsourced_citations(report_html, [extracted_text, user_instructions, question])
         if len(extracted_text) > DOCUMENT_ANALYSIS_MAX_CHARS:
             report_html = CUT_DOCUMENT_NOTICE.format(kept=DOCUMENT_ANALYSIS_MAX_CHARS, total=len(extracted_text)) + report_html
-        
+
         result = {
             "report_html": report_html,
             "analysis_mode": analysis_mode,
