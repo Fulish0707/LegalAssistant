@@ -150,9 +150,9 @@ test('structured editorial brief formats sections, notices, copy button, and esc
   await settle();
 
   const answerText = [
-    '임대차보증금 반환을 청구할 수 있습니다[1]. <script>alert(1)</script>',
-    '상세 분석 본문입니다[9].',
-    '취할 수 있는 조치\n- 내용증명 발송\n- 임차권등기명령 신청',
+    '임대차보증금 반환을 청구할 수 있습니다[1]. <script>**alert(1)**</script>',
+    '1. **보증금 반환 요구**: 서면 통지를 보냅니다[9].\n**닫히지 않은 표시는 그대로 둡니다.',
+    '취할 수 있는 조치\n- **내용증명 발송**\n- 임차권등기명령 신청',
     '※ 기간·날짜·금액은 잘못 옮겨질 수 있습니다.',
     '※ 확인 필요: 민법 제999조은(는) 근거에서 확인되지 않았습니다.',
   ].join('\n\n');
@@ -170,9 +170,11 @@ test('structured editorial brief formats sections, notices, copy button, and esc
   assert.match(html, /class="lc-brief"/);
   assert.match(html, /class="lc-badge-ok"[^>]*>.*근거 1건 검증/);
   assert.match(html, /<div class="lc-lead">임대차보증금 반환을 청구할 수 있습니다/);
-  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  assert.doesNotMatch(html, /<script>alert\(1\)<\/script>/);
-  assert.match(html, /<div class="lc-sec-h">취할 수 있는 조치<\/div><ul class="lc-list"><li>내용증명 발송<\/li>/);
+  assert.match(html, /&lt;script&gt;<strong>alert\(1\)<\/strong>&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /<strong>보증금 반환 요구<\/strong>: 서면 통지를 보냅니다/);
+  assert.match(html, /\*\*닫히지 않은 표시는 그대로 둡니다\./);
+  assert.match(html, /<div class="lc-sec-h">취할 수 있는 조치<\/div><ul class="lc-list"><li><strong>내용증명 발송<\/strong><\/li>/);
   assert.match(html, /<div class="lc-notice">※ 기간·날짜·금액/);
   assert.match(html, /<div class="lc-notice lc-notice-warn">※ 확인 필요:/);
   assert.match(html, /<button type="button" class="lc-cite" data-act="cite" data-key="1"[^>]*>\[1\]<\/button>/);
