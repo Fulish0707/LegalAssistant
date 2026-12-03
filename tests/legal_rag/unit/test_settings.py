@@ -65,3 +65,18 @@ def test_retrieval_corpora_and_weights_are_configurable():
         "corpora": ["criminal-v1", "ip-v1"], "corpus_weights": {"ip-v1": 0.5}}})
     assert settings.retrieval.corpora == ["criminal-v1", "ip-v1"]
     assert settings.retrieval.corpus_weights == {"ip-v1": 0.5}
+
+
+def test_retrieval_per_doc_dedup_defaults_and_validation():
+    settings = load_settings(profile="default")
+    assert settings.retrieval.max_chunks_per_doc is None
+    assert settings.retrieval.dedup_exclude_document_types == ["statute"]
+
+    configured = load_settings(
+        profile="default",
+        overrides={"retrieval": {"max_chunks_per_doc": 1, "dedup_exclude_document_types": ["statute"]}},
+    )
+    assert configured.retrieval.max_chunks_per_doc == 1
+
+    with pytest.raises(ValueError):
+        load_settings(profile="default", overrides={"retrieval": {"max_chunks_per_doc": 0}})

@@ -128,6 +128,8 @@ def build_hybrid_retriever(
         reranker or build_reranker(settings),
         k_leg=max(settings.retrieval.k_dense, settings.retrieval.k_sparse),
         k_fused=settings.retrieval.k_fused,
+        max_chunks_per_doc=settings.retrieval.max_chunks_per_doc,
+        dedup_exclude_document_types=settings.retrieval.dedup_exclude_document_types,
     )
 
 
@@ -167,8 +169,15 @@ def select_legs(retriever: HybridRetriever, leg: str) -> HybridRetriever:
     chosen = [candidate for candidate in retriever.legs if candidate.name.rsplit(":", 1)[-1] == leg]
     if not chosen:
         raise ValueError(f"no {leg!r} leg; available: {[c.name for c in retriever.legs]}")
-    narrowed = HybridRetriever(chosen, retriever.fuser, retriever.reranker,
-                               k_leg=retriever.k_leg, k_fused=retriever.k_fused)
+    narrowed = HybridRetriever(
+        chosen,
+        retriever.fuser,
+        retriever.reranker,
+        k_leg=retriever.k_leg,
+        k_fused=retriever.k_fused,
+        max_chunks_per_doc=retriever.max_chunks_per_doc,
+        dedup_exclude_document_types=retriever.dedup_exclude_document_types,
+    )
     narrowed.name = leg  # so an evaluation report records which leg it measured
     return narrowed
 
