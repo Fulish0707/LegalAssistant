@@ -11,6 +11,7 @@ from langchain_config import (
     clear_knowledge_base,
     search_knowledge_base,
     delete_knowledge_base_source,
+    get_knowledge_base_source_text,
     tracing_status,
 )
 import logging
@@ -248,8 +249,8 @@ def control_request_rate():
         abort(403, description="external_tracing_disabled")
     if request.endpoint in {"chat", "chat_stream", "process_document_ocr", "knowledge_base_status_route",
                             "clear_knowledge_base_route", "search_knowledge_base_route",
-                            "delete_knowledge_base_source_route", "clear_chat_history_endpoint",
-                            "legal_source", "law", "case_search"}:
+                            "get_knowledge_base_source_route", "delete_knowledge_base_source_route",
+                            "clear_chat_history_endpoint", "legal_source", "law", "case_search"}:
         identity = guest_ip_identity(client_ip_from_request(request), app.config["QUOTA_IP_SALT"])
         if not reserve_burst(get_db(), identity, limit=app.config["REQUEST_BURST_LIMIT"]):
             abort(429, description="rate_limit_exceeded")
@@ -606,6 +607,18 @@ def search_knowledge_base_route():
         k = 6
     result = search_knowledge_base(session["user_id"], query, k=k)
     return jsonify(result), 200 if result.get("ok") else 500
+
+@app.route('/knowledge_base/source', methods=['GET'])
+@limited_work
+def get_knowledge_base_source_route():
+    source = require_text(request.args.get("source"), limit=200)
+    if not source:
+        return jsonify({"ok": False, "error": "invalid_input"}), 400
+    result = get_knowledge_base_source_text(session["user_id"], source)
+    if result.get("ok"):
+        return jsonify(result), 200
+    status = 404 if result.get("error") == "not_found" else 500
+    return jsonify(result), status
 
 @app.route('/knowledge_base/source', methods=['DELETE'])
 @limited_work

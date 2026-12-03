@@ -38,7 +38,9 @@
         return `
       <div class="lc-doc-row">
         <div class="lc-col" style="gap:2px;min-width:0">
-          <span class="lc-trunc" style="font-weight:500">${esc(d.name)}</span>
+          ${d.state === '색인 완료'
+            ? `<button type="button" class="lc-doc-name-btn lc-trunc" data-act="previewDoc" data-key="${d._i}" title="추출된 원문 미리보기">${esc(d.name)}</button>`
+            : `<span class="lc-trunc" style="font-weight:500">${esc(d.name)}</span>`}
           ${d.state === '처리 실패' && d.error ? `<div class="lc-doc-err">${esc(d.error)}</div>` : ''}
         </div>
         <span class="lc-meta" style="font-size:12px">${esc(d.kind)}</span>
@@ -71,11 +73,13 @@
     id: '사건 자료',
     side, main,
     acts: {
-      filter: k => { P.filter = k; },
+      filter: k => { P.filter = k; LC.S.sideOpen = false; },
+      previewDoc: k => { const d = LC.DOCS[Number(k)]; if (d && LC.openDocumentPreview) LC.openDocumentPreview(d.name); return false; },
       remove: k => { LC.removeDoc(Number(k)); return false; },
       upload: () => { const f = document.getElementById('fileUpload'); if (f) f.click(); return false; },
       /* 상담을 고르면 그 상담을 열어 둔 채 상담 화면으로 간다 */
       pickMatter: k => {
+        LC.S.sideOpen = false;
         const c = LC.MATTERS[Number(k)];
         const open = !c || c.live ? Promise.resolve() : LC.secureFetch('/conversations/select', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }) });
         open.catch(err => console.error('Conversation open error:', err)).then(() => { location.href = 'chatbot.html'; });

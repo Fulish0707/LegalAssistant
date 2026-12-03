@@ -81,6 +81,8 @@ function fullHarness(opts) {
       getItem: k => (k in storage ? storage[k] : null),
       setItem: (k, v) => { storage[k] = String(v); },
     },
+    sessionStorage: { getItem: () => null, setItem: () => {} },
+    history: { replaceState: () => {} },
     location,
     headNodes,
     document: {
@@ -104,7 +106,7 @@ function fullHarness(opts) {
   context.window = context;
   if (o.innerWidth) context.innerWidth = o.innerWidth;
 
-  for (const file of ['lc-data.js', 'lc-shell.js', 'lc-chat.js']) {
+  for (const file of ['lc-data.js', 'lc-shell.js', o.pageFile || 'lc-chat.js']) {
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static', file), 'utf8'), context);
   }
   const emit = (name, event) => (listeners[name] || []).forEach(fn => fn(event));
@@ -442,4 +444,63 @@ test('qualitative relevance tiers, list formatting, citation tightening, and col
 
   h.click('copy', '1');
   assert.equal(h.copied[0], rawText);
+});
+
+test('mobile sidebar drawer toggles open and closes on backdrop or Escape', () => {
+  const h = fullHarness({ innerWidth: 420 });
+  assert.doesNotMatch(h.elements.app.innerHTML, /lc-side is-open/);
+  h.click('toggleSide');
+  assert.equal(h.LC.S.sideOpen, true);
+  assert.match(h.elements.app.innerHTML, /class="lc-side is-open"/);
+  assert.match(h.elements.app.innerHTML, /class="lc-side-backdrop"/);
+  h.click('closeSide');
+  assert.equal(h.LC.S.sideOpen, false);
+  h.click('toggleSide');
+  h.emit('keydown', { key: 'Escape' });
+  assert.equal(h.LC.S.sideOpen, false);
+});
+
+test('Cmd+K opens quick switcher on chat, hides duplicate bar on cases, and composer shows doc chips', async () => {
+  const h = fullHarness();
+  await settle();
+  h.LC.DOCS = [{ name: '전세계약서.pdf', kind: '계약서', chunks: 2, state: '색인 완료' }];
+  h.LC.render();
+  assert.match(h.elements.app.innerHTML, /class="lc-doc-chips"[\s\S]*전세계약서\.pdf/);
+
+  h.emit('keydown', { key: 'k', metaKey: true, preventDefault() {} });
+  assert.equal(h.LC.S.quickOpen, true);
+  assert.match(h.elements.app.innerHTML, /class="lc-modal lc-quick-modal"[\s\S]*전세계약서\.pdf/);
+  h.emit('keydown', { key: 'Escape' });
+  assert.equal(h.LC.S.quickOpen, false);
+
+  const casesHarness = fullHarness({ pageFile: 'lc-cases.js' });
+  assert.doesNotMatch(casesHarness.elements.app.innerHTML, /class="lc-ksearch"/);
+});
+
+test('openDocumentPreview fetches workspace-scoped full document text into reader modal', async () => {
+  const h = fullHarness({ pageFile: 'lc-docs.js' });
+  await settle();
+  h.context.fetch = url => {
+    if (String(url).startsWith('/knowledge_base/source')) {
+      return Promise.resolve({ ok: true, json: async () => ({ ok: true, source: '임대차계약서.txt', chunk_count: 2, text: '제1조 목적\n\n제5조 보증금' }) });
+    }
+    return Promise.resolve({ ok: true, json: async () => ({ sources: [{ source: '임대차계약서.txt', chunk_count: 2 }], chunk_count: 2, conversations: [], csrf_token: 'csrf-tok' }) });
+  };
+  await h.LC.fetchKnowledgeBaseStatus();
+  assert.match(h.elements.app.innerHTML, /data-act="previewDoc"/);
+  await h.LC.openDocumentPreview('임대차계약서.txt');
+  assert.equal(h.LC.S.reader.state, 'ready');
+  assert.match(h.elements.app.innerHTML, /제1조 목적/);
+  assert.match(h.elements.app.innerHTML, /OCR 오탈자가 없는지/);
+});
+
+test('active matter row embeds deleteCase button once conversation has messages', async () => {
+  const h = fullHarness();
+  await settle();
+  assert.doesNotMatch(h.elements.app.innerHTML, /data-act="deleteCase"/);
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+  assert.match(h.elements.app.innerHTML, /class="lc-matter-del" data-act="deleteCase"/);
 });

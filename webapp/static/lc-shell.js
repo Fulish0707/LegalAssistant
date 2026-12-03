@@ -16,6 +16,9 @@ window.LC = window.LC || {};
     traceOpen: false,
     traceLines: [],
     activeMatter: 0,
+    sideOpen: false,
+    quickOpen: false,
+    quickQuery: '',
     railOpen: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth > 860 : true,
     activeSource: null,
     notice: ''
@@ -133,7 +136,9 @@ window.LC = window.LC || {};
     panel:  '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
     copy:   '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     arrow:  '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8"/>'
+    shield: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9.5 12l1.8 1.8 3.7-3.8"/>',
+    menu:   '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    trash:  '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'
   };
   LC.icon = (name, size, color) =>
     '<svg width="' + (size || 14) + '" height="' + (size || 14) + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || 'currentColor') +
@@ -159,25 +164,34 @@ window.LC = window.LC || {};
     return list;
   };
 
-  LC.matterList = () => !LC.MATTERS.length ? '' : `
+  LC.matterList = (opts) => {
+    const o = opts || {};
+    if (!LC.MATTERS.length) return '';
+    return `
 <div class="lc-col" style="gap:4px">
   <div class="lc-label" style="padding:0 8px 4px">상담</div>
   ${LC.MATTERS.map((c, i) => `
-  <button class="lc-matter${LC.S.activeMatter === i ? ' is-active' : ''}" data-act="pickMatter" data-key="${i}">
-    <div class="lc-row" style="gap:7px;min-width:0">
-      <span class="lc-dot" style="background:${c.live ? a : '#d5d0c7'}"></span>
-      <span class="lc-trunc" style="font-size:13px;font-weight:${LC.S.activeMatter === i ? '600' : '500'}">${LC.esc(c.title)}</span>
-    </div>
-    <div class="lc-row" style="gap:6px;padding-left:14px;font-size:11px;color:var(--ink-4)"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
-  </button>`).join('')}
+  <div class="lc-matter${LC.S.activeMatter === i ? ' is-active' : ''}">
+    <button type="button" class="lc-matter-main" data-act="pickMatter" data-key="${i}">
+      <div class="lc-row" style="gap:7px;min-width:0">
+        <span class="lc-dot" style="background:${c.live ? a : '#d5d0c7'}"></span>
+        <span class="lc-trunc" style="font-size:13px;font-weight:${LC.S.activeMatter === i ? '600' : '500'}">${LC.esc(c.title)}</span>
+      </div>
+      <div class="lc-row" style="gap:6px;padding-left:14px;font-size:11px;color:var(--ink-4)"><span>${LC.esc(c.kind)}</span><span>·</span><span>${LC.esc(c.when)}</span></div>
+    </button>
+    ${o.allowDelete && c.live ? `<button type="button" class="lc-matter-del" data-act="deleteCase" title="이 상담 삭제" aria-label="이 상담 삭제">${LC.icon('trash', 13)}</button>` : ''}
+  </div>`).join('')}
 </div>`;
+  };
 
 
   /* ---------- 셸 ---------- */
 
   function topBar(){
+    const onCases = LC.page && LC.page.id === '판례 검색';
     return `
 <header class="lc-topbar">
+  <button type="button" class="lc-menu-btn" data-act="toggleSide" aria-label="메뉴 열기" aria-expanded="${LC.S.sideOpen ? 'true' : 'false'}">${LC.icon('menu', 16)}</button>
   <div class="lc-brand">
     <span class="lc-crest">法</span>
     <span class="lc-brand-name">법률 상담 데스크</span>
@@ -191,11 +205,11 @@ window.LC = window.LC || {};
         : `<a class="lc-nav-item" href="${t.href}">${LC.esc(t.label)}</a>`;
     }).join('')}
   </nav>
-  <a class="lc-ksearch" href="cases.html">
+  ${onCases ? '' : `<button type="button" class="lc-ksearch" data-act="openQuick">
     ${LC.icon('search', 13, '#99a0a8')}
-    <span class="lc-trunc">사건, 법령, 판례 검색</span>
+    <span class="lc-trunc">사건, 법령, 판례, 자료 검색</span>
     <span class="lc-kbd">⌘K</span>
-  </a>
+  </button>`}
   <div class="lc-top-right">
     <div class="lc-row" style="gap:6px">
       <span style="font-size:11px;color:var(--ink-4)">글자</span>
@@ -281,8 +295,13 @@ window.LC = window.LC || {};
     const r = LC.S.reader;
     if (!r) return '';
     const body = r.state === 'ready'
-      ? `${LC.esc(r.before)}<mark id="readerCited">${LC.esc(r.cited)}</mark>${LC.esc(r.after)}`
+      ? (r.cited ? `${LC.esc(r.before)}<mark id="readerCited">${LC.esc(r.cited)}</mark>${LC.esc(r.after)}` : LC.esc((r.before || '') + (r.after || '')))
       : `<span style="color:var(--ink-4)">${LC.esc(r.state === 'loading' ? '전문을 불러오는 중입니다' : r.error)}</span>`;
+    const footText = r.isFullOwnDoc
+      ? '추출·색인된 원문 전체입니다. OCR 오탈자가 없는지 확인해 주세요.'
+      : r.isOwnDoc
+        ? '올리신 자료에서 답변이 참고한 대목입니다.'
+        : '노란색으로 표시한 부분이 답변이 인용한 곳입니다.';
     return `
 <div class="lc-modal-bg" data-act="closeReader">
   <div class="lc-modal" data-act="readerBody" role="dialog" aria-modal="true" aria-label="${LC.esc(r.title)}">
@@ -292,12 +311,58 @@ window.LC = window.LC || {};
         <span style="font-family:var(--font-serif);font-size:16.5px;font-weight:700;line-height:1.5">${LC.esc(r.title)}</span>
       </div>
       <div class="lc-row" style="flex:none;gap:14px">
-        ${r.state === 'ready' ? (r.isOwnDoc ? `<a class="lc-link" href="documents.html" style="font-size:12px">사건 자료 관리</a>` : `<button class="lc-link lc-btn-link" data-act="readerJump" style="font-size:12px">인용한 부분으로</button>`) : ''}
+        ${r.state === 'ready' ? (r.isFullOwnDoc ? '' : r.isOwnDoc ? `<a class="lc-link" href="documents.html" style="font-size:12px">사건 자료 관리</a>` : `<button class="lc-link lc-btn-link" data-act="readerJump" style="font-size:12px">인용한 부분으로</button>`) : ''}
         <button class="lc-link lc-btn-muted" data-act="closeReader" style="font-size:12px;color:var(--ink-3)">닫기</button>
       </div>
     </div>
     <div id="readerText">${body}</div>
-    <div style="flex:none;padding:10px 24px;border-top:1px solid var(--border-sub);font-size:11px;color:var(--ink-4)">${r.isOwnDoc ? '올리신 자료에서 답변이 참고한 대목입니다.' : '노란색으로 표시한 부분이 답변이 인용한 곳입니다.'}</div>
+    <div style="flex:none;padding:10px 24px;border-top:1px solid var(--border-sub);font-size:11px;color:var(--ink-4)">${footText}</div>
+  </div>
+</div>`;
+  };
+
+  LC.openDocumentPreview = async function (name) {
+    if (!name) return;
+    const reader = LC.S.reader = { title: name, kind: '내 문서', state: 'loading', isOwnDoc: true, isFullOwnDoc: true };
+    LC.render();
+    try {
+      const r = await fetch('/knowledge_base/source?source=' + encodeURIComponent(name));
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok || !res.ok) throw new Error((res && res.error) === 'not_found' ? '저장된 자료 본문을 찾지 못했습니다.' : '자료 본문을 불러오지 못했습니다.');
+      Object.assign(reader, { state: 'ready', before: res.text || '', cited: '', after: '' });
+    } catch (err) {
+      console.error('Document preview error:', err);
+      Object.assign(reader, { state: 'error', error: err.message || '자료 본문을 불러오지 못했습니다.' });
+    }
+    if (LC.S.reader !== reader) return;
+    LC.render();
+  };
+
+  function quickResultsHtml(raw) {
+    const q = String(raw || '').trim();
+    const ql = q.toLowerCase();
+    const matters = (LC.MATTERS || []).filter(m => !ql || String(m.title || '').toLowerCase().includes(ql)).slice(0, 5);
+    const docs = (LC.DOCS || []).filter(d => d.state === '색인 완료' && (!ql || String(d.name || '').toLowerCase().includes(ql))).slice(0, 5);
+    return `
+      ${q ? `<button type="button" class="lc-quick-item" data-act="goCaseSearch" data-key="${LC.esc(q)}"><span class="lc-row">${LC.icon('search', 14, a)} <span>판례 검색에서 <strong>"${LC.esc(q)}"</strong> 검색</span></span><span class="lc-meta">Enter</span></button>` : `<a class="lc-quick-item" href="cases.html"><span class="lc-row">${LC.icon('search', 14, a)} <span>판례 검색 화면으로 이동</span></span><span class="lc-meta">탭 전환</span></a>`}
+      ${matters.length ? `<div class="lc-label" style="padding:8px 10px 2px">상담</div>${matters.map((m, idx) => {
+        const realIdx = LC.MATTERS.indexOf(m);
+        return `<button type="button" class="lc-quick-item" data-act="${LC.page && LC.page.id === '상담' ? 'pickMatter' : 'jumpMatter'}" data-key="${realIdx >= 0 ? realIdx : idx}"><span class="lc-trunc" style="font-size:13px">${LC.esc(m.title)}</span><span class="lc-meta">${LC.esc(m.when)}</span></button>`;
+      }).join('')}` : ''}
+      ${docs.length ? `<div class="lc-label" style="padding:8px 10px 2px">사건 자료</div>${docs.map(d => `<button type="button" class="lc-quick-item" data-act="previewDocName" data-key="${LC.esc(d.name)}"><span class="lc-trunc" style="font-size:13px">${LC.esc(d.name)}</span><span class="lc-meta">${d.chunks} 청크</span></button>`).join('')}` : ''}`;
+  }
+
+  LC.quickModal = () => {
+    if (!LC.S.quickOpen) return '';
+    return `
+<div class="lc-modal-bg" data-act="closeQuick">
+  <div class="lc-modal lc-quick-modal" data-act="quickBody" role="dialog" aria-modal="true" aria-label="빠른 이동 및 검색">
+    <div class="lc-searchbar" style="margin:14px 16px 8px">
+      ${LC.icon('search', 15, '#99a0a8')}
+      <input id="quickSearchInput" value="${LC.esc(LC.S.quickQuery)}" placeholder="상담 제목, 사건 자료 이름, 판례 검색어 입력..." style="flex:1;min-width:0;border:0;background:transparent;font-size:var(--fs-body);color:var(--ink);outline:none">
+      <button type="button" class="lc-link lc-btn-muted" data-act="closeQuick" style="font-size:11.5px">닫기</button>
+    </div>
+    <div id="quickResults" class="lc-col" style="gap:2px;padding:4px 12px 14px;overflow-y:auto">${quickResultsHtml(LC.S.quickQuery)}</div>
   </div>
 </div>`;
   };
@@ -351,7 +416,8 @@ ${LC.S.traceOpen ? `
   ${topBar()}
   ${LC.S.notice ? `<div class="lc-toast" role="alert"><span>${LC.esc(LC.S.notice)}</span><button type="button" class="lc-toast-close" data-act="dismissNotice" aria-label="알림 닫기">×</button></div>` : ''}
   <div class="lc-grid">
-    <aside class="lc-side">
+    ${LC.S.sideOpen ? '<div class="lc-side-backdrop" data-act="closeSide"></div>' : ''}
+    <aside class="lc-side${LC.S.sideOpen ? ' is-open' : ''}">
       ${LC.page.side ? LC.page.side() : ''}
     </aside>
     <main class="lc-main">
@@ -359,7 +425,7 @@ ${LC.S.traceOpen ? `
     </main>
     ${LC.page.rail ? (LC.page.rail() || '') : ''}
   </div>
-${LC.reader()}
+${LC.reader()}${LC.quickModal()}
 </div>`;
 
     const thread = document.getElementById('thread');
@@ -391,10 +457,39 @@ ${LC.reader()}
   const SHELL_ACTS = {
     scale: k => { LC.S.scale = k; localStorage.setItem('lc.scale', k); },
     dismissNotice: () => { LC.S.notice = ''; },
+    toggleSide: () => { LC.S.sideOpen = !LC.S.sideOpen; },
+    closeSide: () => { LC.S.sideOpen = false; },
+    openQuick: () => {
+      LC.S.quickOpen = true;
+      LC.S.sideOpen = false;
+      setTimeout(() => { const el = document.getElementById('quickSearchInput'); if (el) el.focus(); }, 0);
+    },
+    closeQuick: () => { LC.S.quickOpen = false; },
+    quickBody: () => false,
+    goCaseSearch: k => {
+      LC.S.quickOpen = false;
+      const q = String(k || LC.S.quickQuery || '').trim();
+      location.href = q ? 'cases.html?q=' + encodeURIComponent(q) : 'cases.html';
+      return false;
+    },
+    jumpMatter: k => {
+      LC.S.quickOpen = false;
+      const c = LC.MATTERS[Number(k)];
+      if (!c) return false;
+      LC.secureFetch('/conversations/select', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id }),
+      }).catch(() => {}).then(() => { location.href = 'chatbot.html'; });
+      return false;
+    },
+    previewDocName: k => {
+      LC.S.quickOpen = false;
+      LC.openDocumentPreview(k);
+      return false;
+    },
     toggleTools: () => { LC.S.toolsOpen = !LC.S.toolsOpen; },
     toggleTrace: () => { LC.S.traceOpen = !LC.S.traceOpen; },
     toggleRail: () => { LC.S.railOpen = !LC.S.railOpen; },
-    pickMatter: k => { LC.S.activeMatter = Number(k); },
+    pickMatter: k => { LC.S.activeMatter = Number(k); LC.S.sideOpen = false; LC.S.quickOpen = false; },
     refreshKb: () => { LC.fetchKnowledgeBaseStatus(); return false; },
     clearKb: () => { LC.clearKnowledgeBase(); return false; },
     viewSource: k => {
@@ -406,9 +501,34 @@ ${LC.reader()}
     readerJump: () => { LC.readerJump = true; },
     readerBody: () => false   // 창 안을 눌러도 닫히지 않는다
   };
+  document.addEventListener('input', e => {
+    if (e.target && e.target.id === 'quickSearchInput') {
+      LC.S.quickQuery = e.target.value;
+      const box = document.getElementById('quickResults');
+      if (box) box.innerHTML = quickResultsHtml(LC.S.quickQuery);
+    }
+  });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && LC.S.reader) { LC.S.reader = null; LC.render(); return; }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); location.href = 'cases.html'; }
+    if (e.target && e.target.id === 'quickSearchInput' && e.key === 'Enter') {
+      e.preventDefault();
+      SHELL_ACTS.goCaseSearch(e.target.value);
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (LC.S.quickOpen) { LC.S.quickOpen = false; LC.render(); return; }
+      if (LC.S.reader) { LC.S.reader = null; LC.render(); return; }
+      if (LC.S.sideOpen) { LC.S.sideOpen = false; LC.render(); return; }
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (LC.page && LC.page.id === '판례 검색') {
+        const box = document.getElementById('caseQuery');
+        if (box) box.focus();
+      } else {
+        SHELL_ACTS.openQuick();
+        LC.render();
+      }
+    }
   });
 
   LC.definePage = function (page) {

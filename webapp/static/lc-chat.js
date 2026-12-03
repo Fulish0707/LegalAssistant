@@ -29,8 +29,7 @@
     return `
 <div class="lc-col" style="gap:18px;height:100%;min-height:0">
   <button class="lc-primary lc-btn-primary" data-act="newCase">${LC.icon('plus', 14, '#fff')} 새 상담</button>
-  ${LC.matterList()}
-  ${P.extra.length ? `<button class="lc-link lc-btn-muted" data-act="deleteCase" style="align-self:flex-start;margin:-10px 8px 0;font-size:11.5px;text-decoration:underline">이 상담 삭제</button>` : ''}
+  ${LC.matterList({ allowDelete: P.extra.length > 0 })}
   <div class="lc-col" style="margin-top:auto;gap:4px;padding-top:12px;border-top:1px solid var(--border-sub)">
     <div class="lc-label" style="padding:0 8px 4px">사건 자료</div>
     <a class="lc-ghost lc-between" href="documents.html" style="gap:9px;width:100%;padding:9px 10px;border-radius:10px;font-size:12.5px;color:var(--ink-2)">
@@ -201,6 +200,15 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
         <span class="lc-trunc" style="flex:1;min-width:0">답하는 질문: ${esc(P.answering)}</span>
         <button class="lc-ghost lc-btn-muted" data-act="cancelAnswer" title="취소" style="font-size:12px;color:var(--ink-3)">✕</button>
       </div>` : ''}
+      ${(() => {
+        const readyDocs = (LC.DOCS || []).filter(d => d.state === '색인 완료');
+        if (!readyDocs.length) return '';
+        return `
+      <div class="lc-doc-chips">
+        ${readyDocs.slice(0, 4).map(d => `<button type="button" class="lc-doc-chip" data-act="previewDocName" data-key="${esc(d.name)}" title="추출된 원문 미리보기">${LC.icon('doc', 11, a)}<span class="lc-trunc">${esc(d.name)}</span></button>`).join('')}
+        ${readyDocs.length > 4 ? `<a class="lc-meta lc-link" href="documents.html">+${readyDocs.length - 4}건 더보기</a>` : ''}
+      </div>`;
+      })()}
       <div class="lc-composer">
         <textarea id="userInput" rows="2" placeholder="${P.answering ? '답을 적어 주세요.' : '상황을 적어주시면 법령과 판례를 찾아 설명해 드립니다.'}">${esc(P.draft)}</textarea>
         <div class="lc-composer-bar">
@@ -529,15 +537,20 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       cancelAnswer: () => { P.answering = ''; },
       detachCase: () => { attachCase(null); return false; },
       newCase: () => {
+        LC.S.sideOpen = false;
         openConversation('/conversations/new');
         if (location.search) history.replaceState(null, '', location.pathname);
         return false;
       },
       deleteCase: () => {
-        if (confirm('이 상담의 대화를 지웁니다. 되돌릴 수 없습니다.')) openConversation('/conversations/delete');
+        if (confirm('이 상담의 대화를 지웁니다. 되돌릴 수 없습니다.')) {
+          LC.S.sideOpen = false;
+          openConversation('/conversations/delete');
+        }
         return false;
       },
       pickMatter: k => {
+        LC.S.sideOpen = false;
         const c = LC.MATTERS[Number(k)];
         if (c && !c.live) openConversation('/conversations/select', { id: c.id });
         return false;
@@ -561,7 +574,7 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       if (own) P.draft = `올린 자료 "${own}"에 대해 묻습니다. `;   /* 내 자료는 서버가 질문에 맞는 대목을 찾아 함께 보낸다 */
 
       document.addEventListener('input', (e) => {
-        if (e.target.id === 'userInput') {
+        if (e.target && e.target.id === 'userInput') {
           P.draft = e.target.value;
           e.target.style.height = 'auto';
           e.target.style.height = e.target.scrollHeight + 'px';
@@ -569,13 +582,14 @@ ${P.extra.length || P.thinking || LC.DOCS.length ? `
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.target.id === 'userInput' && e.key === 'Enter' && !e.shiftKey) {
+        if (e.target && e.target.id === 'userInput' && e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           sendMessage();
         }
       });
 
       document.addEventListener('change', (e) => {
+        if (!e.target) return;
         if (e.target.id === 'pilotOptIn' && !P.thinking) { P.pilot = e.target.checked; LC.render(); }
         if (e.target.id === 'pilotIssue' && !P.thinking) { P.pilotIssue = e.target.value; }
         if (e.target.id === 'fileUpload' && e.target.files.length) LC.uploadFile(e.target.files[0]);
