@@ -21,7 +21,6 @@
 - [채점기: core conclusion](answer-grader-core.md): 현재 답변 채점 방법.
 - [Answer grader v3 calibration](answer-grader-v3-calibration.md): 저장 답변의 v2/v3 채점 비교.
 - [Golden-answer comparison](golden-answer-comparison.md): 원본/구조 청크 답변 비교.
-- [Local QLoRA](local-qlora.md), [Full QLoRA](full-qlora.md): 학습 데이터 준비와 adapter 평가.
 - [Integration roadmap](integration-roadmap.md): 웹 앱과 백엔드의 통합 단계.
 - `images/`: README의 화면 그림.
 

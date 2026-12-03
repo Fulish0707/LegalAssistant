@@ -99,12 +99,11 @@ class RerankSettings(_Section):
 
 
 class LLMSettings(_Section):
-    backend: Literal["ollama", "fake", "transformers", "gemini"] = "ollama"
+    backend: Literal["ollama", "fake", "gemini"] = "ollama"
     model: str = "qwen3:4b"
     base_url: str = "http://localhost:11434"
     temperature: float = 0.2
     max_tokens: int = 1024
-    adapter: str | None = None
     api_key: SecretStr | None = None  # Gemini key; environment/.env only
     gemini_thinking_level: Literal["low", "medium", "high"] | None = None
     timeout_seconds: float = 120.0

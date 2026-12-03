@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import logging
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 from typing import Any
+
+_PREP_DIR = str(Path(__file__).resolve().parent)
+if _PREP_DIR not in sys.path:
+    sys.path.insert(0, _PREP_DIR)
+
+import common  # noqa: E402
 
 
 # ============================================================
@@ -65,112 +71,13 @@ logger = logging.getLogger(__name__)
 # Basic utility
 # ============================================================
 
-def normalize_text(value: Any) -> str:
-    """
-    None, 공백, 개행 등을 정리하여 문자열로 통일.
-    """
-
-    if value is None:
-        return ""
-
-    if not isinstance(value, str):
-        value = str(value)
-
-    value = value.strip()
-
-    if not value:
-        return ""
-
-    if value.lower() == "nan":
-        return ""
-
-    value = value.replace("\x00", "")
-    value = value.replace("\r\n", "\n")
-    value = value.replace("\r", "\n")
-
-    return "\n".join(
-        line.strip()
-        for line in value.splitlines()
-        if line.strip()
-    )
+normalize_text = common.normalize_text
+write_json = common.write_json
+write_jsonl = common.write_jsonl
 
 
-def read_json(
-    path: Path,
-) -> dict[str, Any] | None:
-
-    try:
-
-        with path.open(
-            "r",
-            encoding="utf-8-sig",
-        ) as f:
-
-            data = json.load(f)
-
-        if not isinstance(data, dict):
-            return None
-
-        return data
-
-    except Exception as e:
-
-        logger.warning(
-            "JSON 읽기 실패: %s | %s",
-            path,
-            e,
-        )
-
-        return None
-
-
-def write_json(
-    path: Path,
-    data: Any,
-) -> None:
-
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    with path.open(
-        "w",
-        encoding="utf-8",
-    ) as f:
-
-        json.dump(
-            data,
-            f,
-            ensure_ascii=False,
-            indent=2,
-        )
-
-
-def write_jsonl(
-    path: Path,
-    records: list[dict[str, Any]],
-) -> None:
-
-    path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
-    with path.open(
-        "w",
-        encoding="utf-8",
-    ) as f:
-
-        for record in records:
-
-            f.write(
-                json.dumps(
-                    record,
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
+def read_json(path: Path) -> dict[str, Any] | None:
+    return common.read_json(path, require_dict=True, log=logger)
 
 
 # ============================================================
@@ -376,67 +283,11 @@ def ids_equivalent(
 # CSV loading
 # ============================================================
 
-def read_csv_rows(
-    path: Path,
-) -> tuple[
-    list[dict[str, str]],
-    str | None,
-]:
-    """
-    AI Hub CSV encoding 대응.
-    """
-
-    encodings = (
-        "utf-8-sig",
-        "utf-8",
-        "cp949",
-        "euc-kr",
+def read_csv_rows(path: Path) -> tuple[list[dict[str, str]], str | None]:
+    """AI Hub CSV encoding 대응."""
+    return common.read_csv_rows_with_encoding(
+        path, encodings=("utf-8-sig", "utf-8", "cp949", "euc-kr"), check_fieldnames=True, log=logger
     )
-
-    for encoding in encodings:
-
-        try:
-
-            with path.open(
-                "r",
-                encoding=encoding,
-                newline="",
-            ) as f:
-
-                reader = csv.DictReader(
-                    f
-                )
-
-                if not reader.fieldnames:
-                    return [], encoding
-
-                return (
-                    [
-                        dict(row)
-                        for row in reader
-                    ],
-                    encoding,
-                )
-
-        except UnicodeDecodeError:
-            continue
-
-        except Exception as e:
-
-            logger.warning(
-                "CSV 읽기 실패: %s | %s",
-                path,
-                e,
-            )
-
-            return [], None
-
-    logger.warning(
-        "CSV 인코딩 확인 실패: %s",
-        path,
-    )
-
-    return [], None
 
 
 # ============================================================
@@ -481,158 +332,24 @@ def validate_csv_schema(
 # Sentence ordering
 # ============================================================
 
-def safe_sentence_number(
-    row: dict[str, Any],
-) -> tuple[int, str]:
-
-    raw = normalize_text(
-        row.get(
-            "문장번호"
-        )
-    )
-
-    try:
-
-        return (
-            int(
-                float(raw)
-            ),
-            raw,
-        )
-
-    except (
-        TypeError,
-        ValueError,
-    ):
-
-        return (
-            10**12,
-            raw,
-        )
-
+safe_sentence_number = common.safe_sentence_number
 
 # ============================================================
 # Fulltext reconstruction
 # ============================================================
 
-def reconstruct_simple_text(
-    rows: list[dict[str, Any]],
-) -> str:
-    """
-    법령 / 판례 / 헌법재판 결정.
-
-    문장번호 순서대로 내용을 연결한다.
-    """
-
-    ordered = sorted(
-        rows,
-        key=safe_sentence_number,
-    )
-
-    contents = []
-
-    for row in ordered:
-
-        content = normalize_text(
-            row.get(
-                "내용"
-            )
-        )
-
-        if content:
-            contents.append(
-                content
-            )
-
-    return "\n".join(
-        contents
-    )
+reconstruct_simple_text = common.reconstruct_simple_text
+reconstruct_interpretation_text = common.reconstruct_interpretation_text
 
 
-def reconstruct_interpretation_text(
-    rows: list[dict[str, Any]],
-) -> str:
-    """
-    법령해석은:
+def reconstruct_fulltext(source_key: str, rows: list[dict[str, Any]]) -> str:
 
-        질의요지
-        회답
-        이유
-
-    구조를 보존한다.
-    """
-
-    ordered = sorted(
-        rows,
-        key=safe_sentence_number,
-    )
-
-    result = []
-
-    previous_section = None
-
-    for row in ordered:
-
-        section = normalize_text(
-            row.get(
-                "구분"
-            )
-        )
-
-        content = normalize_text(
-            row.get(
-                "내용"
-            )
-        )
-
-        if not content:
-            continue
-
-        if (
-            section
-            and section
-            != previous_section
-        ):
-
-            result.append(
-                f"[{section}]"
-            )
-
-            previous_section = (
-                section
-            )
-
-        result.append(
-            content
-        )
-
-    return "\n".join(
-        result
-    )
-
-
-def reconstruct_fulltext(
-    source_key: str,
-    rows: list[dict[str, Any]],
-) -> str:
-
-    source_code, _ = (
-        parse_source_key(
-            source_key
-        )
-    )
+    source_code, _ = parse_source_key(source_key)
 
     if source_code == "H":
+        return reconstruct_interpretation_text(rows)
 
-        return (
-            reconstruct_interpretation_text(
-                rows
-            )
-        )
-
-    return reconstruct_simple_text(
-        rows
-    )
+    return reconstruct_simple_text(rows)
 
 
 # ============================================================
@@ -1913,52 +1630,9 @@ def join_qa_with_fulltext(
 # QA deduplication
 # ============================================================
 
-def deduplicate_qa(
-    records: list[dict[str, Any]],
-) -> tuple[
-    list[dict[str, Any]],
-    int,
-]:
-
-    seen = set()
-
-    result = []
-
-    duplicate_count = 0
-
-    for qa in records:
-
-        key = (
-            qa.get(
-                "document_id"
-            ),
-
-            qa.get(
-                "question"
-            ),
-
-            qa.get(
-                "answer"
-            ),
-        )
-
-        if key in seen:
-
-            duplicate_count += 1
-
-            continue
-
-        seen.add(
-            key
-        )
-
-        result.append(
-            qa
-        )
-
-    return (
-        result,
-        duplicate_count,
+def deduplicate_qa(records: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    return common.deduplicate_qa_records(
+        records, key_fn=lambda qa: (qa.get("document_id"), qa.get("question"), qa.get("answer"))
     )
 
 
@@ -1966,302 +1640,41 @@ def deduplicate_qa(
 # Chunking
 # ============================================================
 
-BOUNDARIES = (
-    "\n",
-    "다.",
-    "함.",
-    "니다.",
-    ". ",
-)
+BOUNDARIES = common.CRIMINAL_BOUNDARIES
 
 
-def find_safe_boundary(
-    chunk: str,
-    search_window: int = 900,
-) -> int | None:
-    """
-    chunk 끝부분에서 가장 가까운
-    문장/문단 경계를 찾는다.
+def find_safe_boundary(chunk: str, search_window: int = 900) -> int | None:
+    return common.find_safe_boundary(chunk, boundaries=BOUNDARIES, search_window=search_window, include_delimiter_len=True)
 
-    delimiter 길이를 len()으로 계산하여
-    '다.' 등이 잘리는 문제를 방지한다.
-    """
 
-    search_start = max(
-        0,
-        len(chunk)
-        - search_window,
+def chunk_text(text: str, chunk_size: int, overlap: int) -> list[str]:
+    return common.chunk_text(
+        text,
+        chunk_size,
+        overlap,
+        min_chunk_size=MIN_CHUNK_SIZE,
+        boundaries=BOUNDARIES,
+        search_window=900,
+        include_delimiter_len=True,
+        normalize_input=True,
+        keep_short_single=True,
+        merge_short_tail=True,
     )
-
-    tail = chunk[
-        search_start:
-    ]
-
-    best_end = None
-
-    for delimiter in BOUNDARIES:
-
-        position = tail.rfind(
-            delimiter
-        )
-
-        if position < 0:
-            continue
-
-        candidate_end = (
-            search_start
-            + position
-            + len(delimiter)
-        )
-
-        if (
-            best_end is None
-            or candidate_end
-            > best_end
-        ):
-
-            best_end = (
-                candidate_end
-            )
-
-    return best_end
-
-
-def chunk_text(
-    text: str,
-    chunk_size: int,
-    overlap: int,
-) -> list[str]:
-
-    if chunk_size <= 0:
-
-        raise ValueError(
-            "chunk_size는 "
-            "0보다 커야 합니다."
-        )
-
-    if (
-        overlap < 0
-        or overlap
-        >= chunk_size
-    ):
-
-        raise ValueError(
-            "overlap은 0 이상이며 "
-            "chunk_size보다 작아야 합니다."
-        )
-
-    text = normalize_text(
-        text
-    )
-
-    if not text:
-        return []
-
-    if len(text) <= chunk_size:
-
-        return [
-            text
-        ]
-
-    chunks = []
-
-    start = 0
-
-    text_length = len(
-        text
-    )
-
-    while start < text_length:
-
-        end = min(
-            start + chunk_size,
-            text_length,
-        )
-
-        raw_chunk = text[
-            start:end
-        ]
-
-        # 마지막 chunk가 아니라면
-        # 문장/문단 경계 탐색
-        if end < text_length:
-
-            boundary = (
-                find_safe_boundary(
-                    raw_chunk
-                )
-            )
-
-            if (
-                boundary is not None
-                and boundary
-                >= MIN_CHUNK_SIZE
-            ):
-
-                raw_chunk = (
-                    raw_chunk[
-                        :boundary
-                    ]
-                )
-
-                end = (
-                    start
-                    + boundary
-                )
-
-        chunk = (
-            raw_chunk.strip()
-        )
-
-        if chunk:
-
-            chunks.append(
-                chunk
-            )
-
-        if end >= text_length:
-            break
-
-        start = max(
-            end - overlap,
-            start + 1,
-        )
-
-    # --------------------------------------------------------
-    # 작은 마지막 chunk가 버려지지 않도록 병합
-    # --------------------------------------------------------
-
-    if (
-        len(chunks) >= 2
-        and len(
-            chunks[-1]
-        )
-        < MIN_CHUNK_SIZE
-    ):
-
-        tail = chunks.pop()
-
-        # overlap 때문에 이미 포함된 경우
-        # 중복 추가 방지
-        if tail not in chunks[-1]:
-
-            chunks[-1] = (
-                f"{chunks[-1]}\n{tail}"
-                .strip()
-            )
-
-    return chunks
 
 
 # ============================================================
 # Chunk records
 # ============================================================
 
-def create_chunks(
-    documents: list[dict[str, Any]],
-    chunk_size: int,
-    overlap: int,
-) -> list[dict[str, Any]]:
-
-    result = []
-
-    for document in documents:
-
-        chunks = chunk_text(
-            text=document[
-                "text"
-            ],
-
-            chunk_size=chunk_size,
-
-            overlap=overlap,
-        )
-
-        total_chunks = len(
-            chunks
-        )
-
-        for index, chunk in enumerate(
-            chunks
-        ):
-
-            chunk_id = (
-                f"{LEGAL_DOMAIN}"
-                f"::{document['source_key']}"
-                f"::chunk_{index:04d}"
-            )
-
-            result.append(
-                {
-                    "chunk_id": (
-                        chunk_id
-                    ),
-
-                    "document_id": (
-                        document[
-                            "document_id"
-                        ]
-                    ),
-
-                    "source_key": (
-                        document[
-                            "source_key"
-                        ]
-                    ),
-
-                    "legal_domain": (
-                        document[
-                            "legal_domain"
-                        ]
-                    ),
-
-                    "document_type": (
-                        document[
-                            "document_type"
-                        ]
-                    ),
-
-                    "chunk_index": (
-                        index
-                    ),
-
-                    "total_chunks": (
-                        total_chunks
-                    ),
-
-                    "title": (
-                        document.get(
-                            "title"
-                        )
-                    ),
-
-                    "authority": (
-                        document.get(
-                            "authority"
-                        )
-                    ),
-
-                    "date": (
-                        document.get(
-                            "date"
-                        )
-                    ),
-
-                    "text": (
-                        chunk
-                    ),
-
-                    "metadata": (
-                        document.get(
-                            "metadata",
-                            {},
-                        )
-                    ),
-                }
-            )
-
-    return result
+def create_chunks(documents: list[dict[str, Any]], chunk_size: int, overlap: int) -> list[dict[str, Any]]:
+    return common.create_chunks(
+        documents,
+        chunk_size,
+        overlap,
+        chunk_fn=chunk_text,
+        chunk_id_fn=lambda doc, index: f"{LEGAL_DOMAIN}::{doc['source_key']}::chunk_{index:04d}",
+        include_source_key=True,
+    )
 
 
 # ============================================================

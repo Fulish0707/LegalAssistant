@@ -18,14 +18,6 @@
 Golden-answer 점수는 참고 답변과 제공 근거에 대한 일치를 측정한다.
 법적 정확성은 별도의 사람 검토가 필요하다. v2/v3 점수는 rubric 변경을 명시해 읽는다.
 
-## 학습·모델 평가
-
-- [Local QLoRA](local-qlora.md): pilot 데이터, 환경과 adapter 평가.
-- [Full QLoRA](full-qlora.md): 전체 학습 데이터와 실행·복구 안내.
-
-`base`와 `base + adapter` 비교를 독립적으로 저장한 두 모델의 비교와 구분한다.
-학습 데이터와 실행 규모가 다른 두 안내는 각각 유지한다.
-
 ## 과거 실험·결정 기록
 
 전체 시험 기록과 정리 기록은 [문서 목차](README.md)에 있다.

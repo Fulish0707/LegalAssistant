@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 # longer call load_dotenv() themselves.
 load_dotenv()
 
-from flask import Flask, abort, g, jsonify, make_response, render_template, request, Response, session, stream_with_context
+from flask import Flask, abort, g, jsonify, render_template, request, Response, session, stream_with_context
 from langchain_config import (
     ingest_text_to_vector_store,
     get_knowledge_base_status,
@@ -13,37 +13,32 @@ from langchain_config import (
     delete_knowledge_base_source,
     tracing_status,
 )
-from functools import wraps
 import logging
-import select
-import socket
-from threading import BoundedSemaphore, Event, Lock, Thread
+from threading import Event
 
 from chat_replies import (
     CHAT_ROWS_PER_BROWSER,
     CONSULTATION_NOT_DELETED,
-    LEGAL_BACKEND_DOWN,
-    LEGAL_BACKEND_UNSET,
     MESSAGE_MAX_CHARS,
     MESSAGE_TOO_LONG,
     PILOT_ISSUES,
-    fixed_reply as _fixed_reply,
     sse_event as _sse,
-    stream_event as _stream_event,
 )
 import chat_store
 from chat_store import ensure_database_schema
 import chat_stream as chat_streaming
-from document_security import DocumentRejected, validate_upload
+import consultation_helpers as consult_helpers
+from consultation_helpers import CASE_DOCUMENT_CHARS, PINNED_CASES_KEPT
+from document_routes import ALLOWED_EXTENSIONS_OCR, allowed_file, process_document_upload
 import legal_backend
 import pilot_requests
 import re
 import os
 import secrets
-import tempfile
 import requests
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
+import turn_control
 from web_security import check_browser_request, csrf_token, public_error, require_text, reserve_burst, security_headers
 from quota import (
     DAILY_AI_REQUEST_LIMIT,
@@ -209,130 +204,23 @@ def quota_exceeded_response(result: QuotaResult):
     }), 429
 
 
-# Controls apply before expensive work. Only the direct peer defines an IP budget.
-_work_slots = BoundedSemaphore(2)
-_conversation_slots = BoundedSemaphore(1)
-_upload_slots = BoundedSemaphore(1)
-_cancelling_lock = Lock()
-_active_turns = {}
-_cancelling_turns = set()
-
-
-def _register_turn(user_id, token):
-    with _cancelling_lock:
-        _active_turns.setdefault(user_id, set()).add(token)
-
-
-def _unregister_turn(user_id, token):
-    with _cancelling_lock:
-        bucket = _active_turns.get(user_id)
-        if bucket is not None:
-            bucket.discard(token)
-            if not bucket:
-                _active_turns.pop(user_id, None)
-        _cancelling_turns.discard(token)
-
-
-def _has_cancelling():
-    with _cancelling_lock:
-        return bool(_cancelling_turns)
+# Controls apply before expensive work. Re-exported from turn_control so tests can inspect/patch app.*
+_work_slots = turn_control.work_slots
+_conversation_slots = turn_control.conversation_slots
+_upload_slots = turn_control.upload_slots
+_active_turns = turn_control.active_turns
+_register_turn = turn_control.register_turn
+_unregister_turn = turn_control.unregister_turn
+_has_cancelling = turn_control.has_cancelling
+limited_work = turn_control.limited_work
 
 
 def _cancel_active_turn(user_id):
-    with _cancelling_lock:
-        turns = list(_active_turns.get(user_id, ()))
-        for token in turns:
-            _cancelling_turns.add(token)
-    legal_rag_url = os.getenv("LEGAL_RAG_URL", "").strip()
-    remote = legal_backend.cancel_remote(legal_rag_url, user_id) if legal_rag_url else False
-    local = legal_backend.cancel_workspace(user_id)
-    return bool(turns) or local or remote
+    return turn_control.cancel_active_turn(user_id, legal_backend_mod=legal_backend)
 
 
 def _watch_client_disconnect(environ, user_id, done):
-    sock = environ.get("werkzeug.socket") or getattr(getattr(environ.get("wsgi.input"), "raw", None), "_sock", None)
-    if not isinstance(sock, socket.socket):
-        return
-    try:
-        if sock.fileno() < 0:
-            return
-    except Exception:
-        return
-
-    def watch():
-        try:
-            while not done.is_set():
-                if sock.fileno() < 0:
-                    if not done.is_set():
-                        _cancel_active_turn(user_id)
-                    return
-                readable, _, _ = select.select([sock], [], [], 0.05)
-                if done.is_set():
-                    return
-                if not readable:
-                    continue
-                try:
-                    peeked = sock.recv(1, socket.MSG_PEEK)
-                except OSError:
-                    peeked = b""
-                if peeked == b"":
-                    if not done.is_set():
-                        _cancel_active_turn(user_id)
-                    return
-        except Exception:
-            pass
-
-    Thread(target=watch, daemon=True).start()
-
-
-def _releasing_stream(iterable, release_fn):
-    try:
-        for chunk in iterable:
-            yield chunk
-    finally:
-        if hasattr(iterable, "close"):
-            try:
-                iterable.close()
-            except Exception:
-                pass
-        release_fn()
-
-
-def limited_work(function, slots=_work_slots, *, grace_check=None):
-    @wraps(function)
-    def guarded(*args, **kwargs):
-        acquired = slots.acquire(timeout=5.0) if (grace_check and grace_check()) else slots.acquire(blocking=False)
-        if not acquired:
-            abort(429, description="service_busy")
-
-        release_lock = Lock()
-        released = False
-        turn_info = None
-
-        def release_once(info=None):
-            nonlocal released
-            with release_lock:
-                if released:
-                    return
-                released = True
-            target = info if info is not None else turn_info
-            slots.release()
-            if target is not None:
-                _unregister_turn(*target)
-
-        try:
-            response = make_response(function(*args, **kwargs))
-            turn_info = getattr(g, "_cancellable_turn", None)
-        except BaseException:
-            release_once(getattr(g, "_cancellable_turn", None))
-            raise
-        if response.is_streamed:
-            response.response = _releasing_stream(response.response, release_once)
-            response.call_on_close(release_once)
-        else:
-            release_once(turn_info)
-        return response
-    return guarded
+    return turn_control.watch_client_disconnect(environ, user_id, done, on_disconnect=_cancel_active_turn)
 
 
 def conversation_work(function):
@@ -374,10 +262,7 @@ app.register_error_handler(500, public_error)
 
 # --- Flask Routes ---
 
-def _conversation():
-    """The number of the consultation this browser has open."""
-    return session.get("conversation_epoch", 0)
-
+_conversation = consult_helpers.conversation_epoch
 
 # Changes with every start of this server. Consultations are forgotten at a start, and a browser
 # keeps its consultation number in its cookie, so the number alone would reach turns legal_rag
@@ -386,55 +271,38 @@ SERVER_START = secrets.token_hex(4)
 
 
 def _legal_conversation_id():
-    return f"{session['user_id']}-{SERVER_START}-{_conversation()}"
+    return consult_helpers.legal_conversation_id(SERVER_START)
 
 
 def _case_key():
-    return f"{SERVER_START}-{_conversation()}"
+    return consult_helpers.case_key(SERVER_START)
 
 
 def _open_new_conversation():
-    """Open a number this browser has never used: legal_rag still remembers the turns of deleted ones."""
-    held = [conversation["id"] for conversation in get_conversations_from_db(session["user_id"])]
-    session["conversation_epoch"] = session["conversation_top"] = \
-        max([session.get("conversation_top", 0), _conversation(), *held]) + 1
+    consult_helpers.open_new_conversation(get_conversations=get_conversations_from_db)
 
 
 def _pinned_case():
-    """The case attached to the open consultation, or None: {chunk_id, title}."""
-    return dict(session.get("cases") or []).get(_case_key())
+    return consult_helpers.pinned_case(SERVER_START)
 
 
 def _chat_state():
-    """What the chat page shows: the open consultation's messages, its sources, and consultations."""
-    user_id = session["user_id"]
-    return {"chat_history": get_chat_history_from_db(user_id, _conversation()),
-            "sources": get_latest_sources_from_db(user_id, _conversation()),
-            "case": _pinned_case(),
-            "conversation": _conversation(),
-            "conversations": get_conversations_from_db(user_id)}
-
-
-CASE_DOCUMENT_LIMIT = min(int(os.getenv("CASE_DOCUMENT_LIMIT", "3")), 3)
-CASE_DOCUMENT_CHARS = int(os.getenv("CASE_DOCUMENT_CHARS", "1000"))
-CASE_DOCUMENT_MIN_SCORE = float(os.getenv("CASE_DOCUMENT_MIN_SCORE", "0.25"))
-FOLLOW_UP_CHARS = 12
+    return consult_helpers.chat_state(
+        SERVER_START,
+        get_history=get_chat_history_from_db,
+        get_sources=get_latest_sources_from_db,
+        get_conversations=get_conversations_from_db,
+    )
 
 
 def _document_query(user_input):
-    if len("".join(user_input.split())) > FOLLOW_UP_CHARS:
-        return user_input
-    asked = [turn["content"] for turn in get_chat_history_from_db(session["user_id"], _conversation()) if turn["role"] == "user"]
-    if asked and asked[-1] == user_input:  # POST /chat stored this message before the stream began
-        asked.pop()
-    return f"{asked[-1]}\n{user_input}" if asked else user_input
+    return consult_helpers.document_query(user_input, get_history=get_chat_history_from_db)
 
 
 def _case_documents(user_input):
-    """Passages of this browser's uploaded files that are closest to the message."""
-    found = search_knowledge_base(session["user_id"], _document_query(user_input), k=CASE_DOCUMENT_LIMIT)
-    return [{"name": hit["source"], "text": hit["quote"][:CASE_DOCUMENT_CHARS], "score": hit["score"]}
-            for hit in found.get("results", []) if hit.get("quote") and hit["score"] >= CASE_DOCUMENT_MIN_SCORE]
+    return consult_helpers.case_documents(
+        user_input, search_kb=search_knowledge_base, get_history=get_chat_history_from_db
+    )
 
 
 def _pilot_stream(stream, pilot):
@@ -616,21 +484,9 @@ def chat_cancel():
     return jsonify({"ok": True})
 
 def _from_legal_backend(lookup, asked, missing):
-    """Answer a page's read of the legal corpus: `lookup(url, asked, workspace=...)` as JSON, or the error to show."""
-    legal_rag_url = os.getenv("LEGAL_RAG_URL", "").strip()
-    asked = (asked or '').strip()
-    if not asked:
-        return jsonify({"error": "Nothing was asked for."}), 400
-    if not legal_rag_url:
-        return jsonify({"error": LEGAL_BACKEND_UNSET}), 503
-    try:
-        found = lookup(legal_rag_url, asked, workspace=session["user_id"])
-    except legal_backend.LegalBackendUnavailable as error:
-        app.logger.error("Legal corpus lookup failed (%s)", error)
-        return jsonify({"error": "법률 답변 서비스에 연결할 수 없습니다."}), 502
-    if found is None:
-        return jsonify({"error": missing}), 404
-    return jsonify(found)
+    return consult_helpers.from_legal_backend(
+        lookup, asked, missing, legal_backend_mod=legal_backend, logger=app.logger
+    )
 
 
 @app.route('/legal_source', methods=['GET'])
@@ -667,10 +523,6 @@ def new_conversation():
     return jsonify(_chat_state())
 
 
-# A browser keeps this many attached cases in its cookie; each is about 300 bytes.
-PINNED_CASES_KEPT = 8
-
-
 @app.route('/conversations/case', methods=['POST'])
 def attach_case():
     """Attach a case to the open consultation, or detach it with no chunk_id.
@@ -679,14 +531,7 @@ def attach_case():
     consultation; without it, a question that names a case is answered from whatever a search finds.
     """
     data = json_object()
-    chunk_id, title = data.get("chunk_id"), data.get("title")
-    # Entries of earlier server starts point at consultations that no longer exist.
-    cases = {key: value for key, value in dict(session.get("cases") or []).items() if key.startswith(SERVER_START + "-")}
-    cases.pop(_case_key(), None)
-    if isinstance(chunk_id, str) and chunk_id.strip():
-        cases[_case_key()] = {"chunk_id": chunk_id.strip()[:512], "title": str(title or "").strip()[:200]}
-    # A list of pairs, oldest first: the session cookie sorts a dict's keys, and "-10" sorts before "-2".
-    session["cases"] = list(cases.items())[-PINNED_CASES_KEPT:]
+    consult_helpers.attach_pinned_case(SERVER_START, data.get("chunk_id"), data.get("title"))
     return jsonify(_chat_state())
 
 
@@ -777,109 +622,27 @@ def delete_knowledge_base_source_route():
 # --- File Upload Configuration (for OCR) --- #
 #################################################
 UPLOAD_FOLDER = os.path.join(REPO_ROOT, 'uploads')
-ALLOWED_EXTENSIONS_OCR = {'png', 'jpg', 'jpeg', 'txt', 'pdf', 'docx'}
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-def allowed_file(filename, allowed_extensions):
-    return '.' in filename and \
-           filename.rsplit('.', 1)[1].lower() in allowed_extensions
 
 
 @app.route('/process_document_ocr', methods=['POST'])
 @upload_work
 def process_document_ocr():
-    if llm_ocr is None:
-        return jsonify({"error": "OCR processing requires optional OCR dependencies such as pytesseract."}), 503
-    analysis_mode = request.form.get('analysis_mode', 'report')
-    index_only = analysis_mode == 'index_only'
-    llm = None if index_only else get_chat_model()
-    if not index_only and llm is None:
-        return jsonify({"error": "Document analysis requires an LLM provider to be configured."}), 503
+    from document_security import validate_upload
 
-    if 'file' not in request.files:
-        return jsonify({"error": "No file part"}), 400
-    file = request.files['file']
-    add_to_knowledge_base = index_only or request.form.get('add_to_knowledge_base', '').lower() in {'1', 'true', 'yes', 'on'}
-
-    require_text(file.filename, limit=200)
-    user_instructions = require_text(request.form.get("user_instructions", ""), limit=2000, allow_empty=True)
-    question = require_text(request.form.get("question", ""), limit=2000, allow_empty=True)
-    if not index_only and analysis_mode not in llm_ocr.DOCUMENT_ANALYSIS_MODES:
-        abort(400, description="invalid_input")
-    if tracing_status()["enabled"]:
-        return jsonify({"error": "document_tracing_disabled"}), 403
-
-    if file.filename == '':
-        return jsonify({"error": "No selected file"}), 400
-    if not allowed_file(file.filename, ALLOWED_EXTENSIONS_OCR):
-        return jsonify({"error": "File type not allowed for OCR"}), 400
-
-    # The name is only a label and the temp file gets a random one, so it needs no sanitising
-    # beyond dropping any path. secure_filename would drop Hangul and leave "txt".
-    filename = os.path.basename(file.filename.replace("\\", "/"))
-    extension = filename.rsplit('.', 1)[1].lower()
-    try:
-        validate_upload(file, extension)
-    except DocumentRejected:
-        return jsonify({"error": "document_rejected"}), 422
-    temp_file_path = None
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, dir=app.config['UPLOAD_FOLDER'],
-                                         suffix="." + extension) as temp_file:
-            temp_file_path = temp_file.name
-            file.save(temp_file)
-
-        if index_only:
-            extraction, status_code = llm_ocr.extract_text_from_document(temp_file_path, extension, app.logger)
-            if status_code != 200:
-                return jsonify(extraction), status_code
-            extracted_text = extraction.get("text", "")
-            if not extracted_text.strip():
-                return jsonify({"error": "Could not extract text from the document, or the document is empty/non-textual."}), 400
-            kb_result = ingest_text_to_vector_store(
-                text=extracted_text,
-                source_name=filename,
-                metadata={"analysis_mode": "index_only", "uploaded_via": "document_workspace"},
-                user_id=session["user_id"],
-            )
-            return jsonify({
-                "analysis_mode": "index_only",
-                "extracted_text_length": len(extracted_text),
-                "knowledge_base": kb_result,
-            }), 200
-
-        result_dict, status_code = llm_ocr.analyze_document(
-            file_path=temp_file_path,
-            file_extension=extension,
-            user_instructions=user_instructions,
-            llm=llm,
-            prompt_template=main_chat_prompt_template,
-            logger=app.logger,
-            analysis_mode=analysis_mode,
-            question=question,
-            include_extracted_text=add_to_knowledge_base,
-            quota_reserver=reserve_ai_request,
-        )
-        if status_code == 429 and result_dict.get("error") == "daily_ai_quota_exceeded":
-            return quota_exceeded_response(result_dict["quota_result"])
-        if status_code == 200 and add_to_knowledge_base:
-            result_dict["knowledge_base"] = ingest_text_to_vector_store(
-                text=result_dict.pop("extracted_text", ""),
-                source_name=filename,
-                metadata={"analysis_mode": analysis_mode, "uploaded_via": "document_workspace"},
-                user_id=session["user_id"],
-            )
-        return jsonify(result_dict), status_code
-    except Exception as e:
-        app.logger.error("Document processing failed (%s)", type(e).__name__)
-        return jsonify({"error": "document_processing_failed"}), 500
-    finally:
-        if temp_file_path and os.path.exists(temp_file_path):
-            try:
-                os.remove(temp_file_path)
-            except Exception as e_clean:
-                app.logger.error(f"Error cleaning up temp file {temp_file_path}: {e_clean}")
+    return process_document_upload(
+        llm_ocr=llm_ocr,
+        get_chat_model=get_chat_model,
+        tracing_status=tracing_status,
+        ingest_text_to_vector_store=ingest_text_to_vector_store,
+        validate_upload=validate_upload,
+        reserve_ai_request=reserve_ai_request,
+        quota_exceeded_response=quota_exceeded_response,
+        prompt_template=main_chat_prompt_template,
+        upload_folder=app.config['UPLOAD_FOLDER'],
+        logger=app.logger,
+    )
 
 
 if __name__ == '__main__':
