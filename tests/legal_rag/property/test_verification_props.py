@@ -209,6 +209,6 @@ def test_prop_strip_cleans_ungrounded_and_preserves_superstrings(kept_case: str,
     model_unc, _, note = stripped.uncertainty.partition(STRIP_NOTE)
     assert "계약 만료일이 중요합니다." in model_unc
     assert note
-    # Strip the diagnostic STRIP_NOTE suffix (as answer_replay does) and confirm zero ungrounded refs remain.
+    # Strip the diagnostic STRIP_NOTE suffix and confirm zero ungrounded refs remain.
     cleaned = stripped.model_copy(update={"uncertainty": model_unc.strip()})
     assert v.verify(cleaned, bundle).ok
