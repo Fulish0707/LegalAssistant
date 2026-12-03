@@ -61,13 +61,13 @@ write_jsonl = common.write_jsonl
 # ============================================================
 
 def extract_source_key(path: Path) -> str | None:
-    
+
     stem = path.stem
 
     # QA suffix 제거
     if "_QA_" in stem:
         stem = stem.split("_QA_", 1)[0]
-    
+
     pattern = re.compile(r"^HJ_([BPHK])_(.+)$", re.IGNORECASE)
     match = pattern.match(stem)
 
@@ -92,13 +92,13 @@ def parse_source_key(source_key: str) -> tuple[str, str]:
     return source_code, source_id
 
 def get_document_type(source_key: str) -> str:
-    
+
     source_code, _ = parse_source_key(source_key)
 
     return SOURCE_TYPES.get(source_code, "legal_document")
 
 def make_document_id(source_key: str) -> str:
-    
+
     document_type = get_document_type(source_key)
     _, source_id = parse_source_key(source_key)
 
@@ -144,7 +144,7 @@ def get_csv_source_id(source_key: str, rows: list[dict[str, Any]]) -> str | None
 
     if not rows:
         return None
-    
+
     source_code, _ = parse_source_key(source_key)
 
     id_columns = {
@@ -158,13 +158,13 @@ def get_csv_source_id(source_key: str, rows: list[dict[str, Any]]) -> str | None
 
     if not column:
         return None
-    
+
     for row in rows:
         value = normalize_text(row.get(column))
 
         if value:
             return value
-    
+
     return None
 
 # ============================================================

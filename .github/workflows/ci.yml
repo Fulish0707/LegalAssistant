@@ -22,7 +22,9 @@ jobs:
           NO_COLOR: "1"
           TERM: dumb
           COLUMNS: "120"
-        run: uv run pytest tests/legal_rag -q
+        run: |
+          uv run ruff check src/ webapp/ scripts/preprocess/ tests/
+          uv run pytest tests/legal_rag -q
 
   webapp:
     runs-on: ubuntu-latest

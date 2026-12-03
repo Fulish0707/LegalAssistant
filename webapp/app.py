@@ -28,8 +28,8 @@ import chat_store
 from chat_store import ensure_database_schema
 import chat_stream as chat_streaming
 import consultation_helpers as consult_helpers
-from consultation_helpers import CASE_DOCUMENT_CHARS, PINNED_CASES_KEPT
-from document_routes import ALLOWED_EXTENSIONS_OCR, allowed_file, process_document_upload
+from consultation_helpers import CASE_DOCUMENT_CHARS, PINNED_CASES_KEPT  # noqa: F401 - re-exported for tests
+from document_routes import ALLOWED_EXTENSIONS_OCR, allowed_file, process_document_upload  # noqa: F401 - re-exported for callers/tests
 import legal_backend
 import pilot_requests
 import re
