@@ -1,10 +1,16 @@
 """Rerank fused candidates with a cross-encoder; needs the optional ``rerank`` extra."""
 from __future__ import annotations
 
+import contextlib
 import threading
 from typing import Any, Callable, Protocol
 
 from legal_rag.schemas import ScoredChunk
+
+try:
+    import torch
+except ImportError:  # optional rerank extra is absent in lightweight environments
+    torch = None
 
 
 class _Encoder(Protocol):
@@ -66,10 +72,23 @@ class CrossEncoderReranker:
     def rerank(self, query: str, candidates: list[ScoredChunk], k: int) -> list[ScoredChunk]:
         if k <= 0 or not candidates:
             return []
-        pairs = [(query, candidate.chunk.text) for candidate in candidates]
+        unique_texts: list[str] = []
+        text_to_idx: dict[str, int] = {}
+        cand_indices: list[int] = []
+        for candidate in candidates:
+            text = candidate.chunk.text
+            idx = text_to_idx.get(text)
+            if idx is None:
+                idx = len(unique_texts)
+                text_to_idx[text] = idx
+                unique_texts.append(text)
+            cand_indices.append(idx)
+        pairs = [(query, text) for text in unique_texts]
         encoder = self.encoder()
-        with self._score_lock:
-            scores = [float(score) for score in encoder.predict(pairs, batch_size=self.batch_size)]
+        infer_ctx = torch.inference_mode() if torch is not None else contextlib.nullcontext()
+        with self._score_lock, infer_ctx:
+            unique_scores = [float(score) for score in encoder.predict(pairs, batch_size=self.batch_size)]
+        scores = [unique_scores[idx] for idx in cand_indices]
         order = sorted(range(len(candidates)), key=lambda index: (-scores[index], index))
         return [candidates[index].model_copy(update={'score': scores[index], 'retriever': 'reranked'})
                 for index in order[:k]]
