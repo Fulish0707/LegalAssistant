@@ -6,10 +6,10 @@ All engineering work must respect the verified hardware, runtime, legal-safety, 
 
 Verified in `configs/local.yaml` and `docs/spikes/005`, `006`, `008`:
 
-- **GPU Residents:** `exaone3.5:7.8b` (Q4_K_M, `num_ctx: 12288`, `max_tokens: 2048`) + `BAAI/bge-reranker-v2-m3` (`device: cuda`, `dtype: float16`, `max_length: 512`, `local_files_only: true`). Peak measured VRAM is **7,636 / 8,188 MiB** (~7.64 / 8.19 GiB).
+- **GPU Residents:** `exaone3.5:7.8b` (Q4_K_M, `num_ctx: 12288`, `max_tokens: 2048`) + `BAAI/bge-reranker-v2-m3` (`device: cuda`, `dtype: float16`, `max_length: 512`, `local_files_only: true`). Peak measured VRAM is **7,636 / 8,188 MiB** (~7.64 / 8.19 GiB); `sentence-transformers 6.0.1` already runs `bge-reranker-v2-m3` with `sdpa`, `float16`, and internal length-sorted batching (`batch_size=16` optimal at `~2.80 s` / `1,271 MiB` torch peak for `k_fused=200`; `bs=32/64` slower and higher VRAM).
 - **Mandatory CPU Embeddings:** `bge-m3` query embeddings **must** stay on CPU (`embedding.query_num_gpu: 0` in `configs/local.yaml`, `OLLAMA_EMBED_NUM_GPU=0` in webapp, `query_num_ctx: 1024`). Moving embeddings onto GPU causes OOM or model reloads.
 - **Cross-Client Parameter Parity:** Both `legal_rag` and `webapp` must use matching `LEGAL_RAG__LLM__NUM_CTX` (`12288`) and embedding context (`1024`) so Ollama does not unload/reload models between client calls.
-- **Single-Turn GPU Saturation:** One turn saturates the GPU end-to-end; running GPU stages concurrently does not meaningfully cut latency. Latency gains must come from fewer calls/tokens, CPU-side work, or streaming UX.
+- **Single-Turn GPU Saturation & Parallel CPU/IO Legs:** One turn saturates the GPU end-to-end; running GPU stages concurrently does not meaningfully cut latency. By contrast, `HybridRetriever` overlaps `embed_query` (`~37 ms` CPU) with concurrent non-embedded BM25/Qdrant HTTP legs (`~562 ms → ~51 ms`), cutting Stage 2 retrieval latency (`3.499 s → 2.951 s` mean across 30 queries, `-0.548 s/query`) with **30/30** exact top-5 and trace parity and zero added GPU VRAM.
 - **Model Licensing:** `exaone3.5:7.8b` is restricted to research and non-commercial use. Commercial deployment requires switching `LEGAL_RAG__LLM__BACKEND` / model.
 
 ## 2. Runtime & Data Constraints

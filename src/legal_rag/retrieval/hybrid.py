@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from concurrent.futures import Future, ThreadPoolExecutor
 import threading
 from collections import Counter
-from typing import Iterable, Protocol
+from typing import Iterable, Protocol, Sequence
 
 from legal_rag.reranking import Reranker
 from legal_rag.schemas import Chunk, RetrievalFilters, ScoredChunk
@@ -17,6 +18,17 @@ class Retriever(Protocol):
     name: str
 
     def retrieve(self, query: str, k: int, filters: RetrievalFilters | None = None) -> list[ScoredChunk]: ...
+
+
+def _can_parallelize_legs(legs: Sequence[Retriever]) -> bool:
+    """Only parallelize when >1 leg and no embedded Qdrant/SQLite store restricts thread affinity."""
+    if len(legs) <= 1:
+        return False
+    for leg in legs:
+        store = getattr(leg, "store", None)
+        if store is not None and not getattr(store, "_server", True):
+            return False
+    return True
 
 
 def _dedup_per_doc(
@@ -58,6 +70,7 @@ class HybridRetriever:
         k_fused: int,
         max_chunks_per_doc: int | None = None,
         dedup_exclude_document_types: Iterable[str] = ("statute",),
+        parallel_legs: bool = True,
     ) -> None:
         self.legs = legs
         self.fuser = fuser
@@ -66,6 +79,7 @@ class HybridRetriever:
         self.k_fused = k_fused
         self.max_chunks_per_doc = max_chunks_per_doc
         self.dedup_exclude_document_types = frozenset(dedup_exclude_document_types)
+        self.parallel_legs = parallel_legs
         self._trace = threading.local()
 
     @property
@@ -97,12 +111,12 @@ class HybridRetriever:
     def retrieve(self, query: str, k: int, filters: RetrievalFilters | None = None) -> list[ScoredChunk]:
         return self.retrieve_many([query], k, filters)
 
-    def retrieve_many(self, queries: list[str], k: int, filters: RetrievalFilters | None = None, rerank_query: str | None = None) -> list[ScoredChunk]:
-        self.last_trace = {}
-        ranked_lists: list[list[ScoredChunk]] = []
-        # All corpora built by the factory share an embedder. Reuse its query vector
-        # within this call only; other requests and other embedders remain independent.
+    def _collect_legs_sequential(
+        self, queries: list[str], filters: RetrievalFilters | None
+    ) -> list[tuple[str, str, list[ScoredChunk]]]:
+        """Run each leg sequentially and reuse query embeddings within this call."""
         query_vectors: dict[tuple[int, str], list[float]] = {}
+        results: list[tuple[str, str, list[ScoredChunk]]] = []
         for query in queries:
             for leg in self.legs:
                 # A custom subclass may override retrieve(); keep its own behavior.
@@ -113,8 +127,64 @@ class HybridRetriever:
                     hits = leg.retrieve_vector(query_vectors[key], self.k_leg, filters)
                 else:
                     hits = leg.retrieve(query, self.k_leg, filters)
-                self.last_trace[f"{leg.name}:{query}"] = [(hit.chunk.id, hit.score) for hit in hits]
-                ranked_lists.append(hits)
+                results.append((leg.name, query, hits))
+        return results
+
+    def _collect_legs_parallel(
+        self, queries: list[str], filters: RetrievalFilters | None
+    ) -> list[tuple[str, str, list[ScoredChunk]]]:
+        """Overlap query embeddings with sparse legs and fan out Qdrant/BM25 searches concurrently."""
+        if not queries:
+            return []
+        max_workers = min(10, max(len(self.legs) + 1, 2))
+        futures: dict[tuple[int, int], Future[list[ScoredChunk]]] = {}
+
+        # Group DenseRetriever indices by (id(embedder), query_idx) so each embedder's
+        # httpx.Client runs sequentially while sparse legs start concurrently at t=0.
+        embedder_order: list[tuple[int, object]] = []
+        seen_embedders: set[int] = set()
+        for leg in self.legs:
+            if type(leg) is DenseRetriever and id(leg.embedder) not in seen_embedders:
+                seen_embedders.add(id(leg.embedder))
+                embedder_order.append((id(leg.embedder), leg.embedder))
+
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for q_idx, query in enumerate(queries):
+                for l_idx, leg in enumerate(self.legs):
+                    if type(leg) is not DenseRetriever:
+                        futures[(q_idx, l_idx)] = pool.submit(leg.retrieve, query, self.k_leg, filters)
+
+            # Embed unique (embedder, query) strings without sharing one httpx.Client across threads,
+            # dispatching dense legs as soon as each query vector arrives.
+            query_vectors: dict[tuple[int, str], list[float]] = {}
+            for emb_id, embedder in embedder_order:
+                for q_idx, query in enumerate(queries):
+                    key = (emb_id, query)
+                    if key not in query_vectors:
+                        query_vectors[key] = embedder.embed_query(query)
+                    vec = query_vectors[key]
+                    for l_idx, leg in enumerate(self.legs):
+                        if type(leg) is DenseRetriever and id(leg.embedder) == emb_id:
+                            futures[(q_idx, l_idx)] = pool.submit(
+                                leg.retrieve_vector, vec, self.k_leg, filters
+                            )
+
+            return [
+                (leg.name, query, futures[(q_idx, l_idx)].result())
+                for q_idx, query in enumerate(queries)
+                for l_idx, leg in enumerate(self.legs)
+            ]
+
+    def retrieve_many(self, queries: list[str], k: int, filters: RetrievalFilters | None = None, rerank_query: str | None = None) -> list[ScoredChunk]:
+        self.last_trace = {}
+        if self.parallel_legs and _can_parallelize_legs(self.legs):
+            collected = self._collect_legs_parallel(queries, filters)
+        else:
+            collected = self._collect_legs_sequential(queries, filters)
+        ranked_lists: list[list[ScoredChunk]] = []
+        for leg_name, query, hits in collected:
+            self.last_trace[f"{leg_name}:{query}"] = [(hit.chunk.id, hit.score) for hit in hits]
+            ranked_lists.append(hits)
         fused = self.fuser.fuse(ranked_lists, self.k_fused)
         self.last_trace["fused"] = [(hit.chunk.id, hit.score) for hit in fused]
         rq = rerank_query or (queries[0] if queries else "")
