@@ -188,3 +188,81 @@ def test_leg_floor_setting_reaches_the_fuser(tmp_path):
     make_corpus(tmp_path, "alpha", ["특허"])
     assert build_hybrid_retriever(settings(tmp_path, "alpha")).fuser.leg_floor == 0
     assert build_hybrid_retriever(settings(tmp_path, "alpha", leg_floor=3)).fuser.leg_floor == 3
+
+
+def test_can_parallelize_legs_respects_embedded_stores():
+    from types import SimpleNamespace
+    from legal_rag.retrieval.hybrid import _can_parallelize_legs
+
+    server_legs = [SimpleNamespace(store=SimpleNamespace(_server=True)), SimpleNamespace(store=SimpleNamespace(_server=True))]
+    embedded_legs = [SimpleNamespace(store=SimpleNamespace(_server=True)), SimpleNamespace(store=SimpleNamespace(_server=False))]
+    assert _can_parallelize_legs(server_legs) is True
+    assert _can_parallelize_legs(embedded_legs) is False
+    assert _can_parallelize_legs(server_legs[:1]) is False
+
+
+def test_parallel_legs_overlap_and_match_sequential_parity():
+    import time
+    from types import SimpleNamespace
+    from legal_rag.reranking import NoopReranker
+    from legal_rag.retrieval.dense import DenseRetriever
+    from legal_rag.retrieval.fusion import RRFFuser
+    from legal_rag.retrieval.hybrid import HybridRetriever
+    from legal_rag.schemas import Chunk, ChunkMetadata, DocumentType, ScoredChunk
+
+    def _chunk(cid: str, score: float, retriever: str) -> ScoredChunk:
+        c = Chunk(id=cid, document_id=cid, document_type=DocumentType.statute, path="p", order=0, text="내용", title="제목",
+                  metadata=ChunkMetadata(dataset="d", corpus_version="v"))
+        return ScoredChunk(chunk=c, score=score, retriever=retriever)
+
+    class _SlowEmbedder:
+        def embed_query(self, query: str) -> list[float]:
+            time.sleep(0.05)
+            return [1.0, 0.0]
+
+    class _ServerDenseStore:
+        _server = True
+
+        def __init__(self, cid: str, score: float) -> None:
+            self.cid, self.score = cid, score
+
+        def search_dense(self, vector, k, filters=None):
+            time.sleep(0.05)
+            return [(_chunk(self.cid, self.score, "dense").chunk, self.score)]
+
+    class _SlowSparseLeg:
+        store = SimpleNamespace(_server=True)
+
+        def __init__(self, name: str, cid: str, score: float) -> None:
+            self.name, self.cid, self.score = name, cid, score
+
+        def retrieve(self, query: str, k: int, filters=None) -> list[ScoredChunk]:
+            time.sleep(0.05)
+            return [_chunk(self.cid, self.score, self.name)]
+
+    embedder = _SlowEmbedder()
+    d1 = DenseRetriever(_ServerDenseStore("c1", 0.9), embedder)
+    d1.name = "a:dense"
+    d2 = DenseRetriever(_ServerDenseStore("c2", 0.8), embedder)
+    d2.name = "b:dense"
+    s1 = _SlowSparseLeg("a:sparse", "c3", 0.7)
+    s2 = _SlowSparseLeg("b:sparse", "c2", 0.6)
+    legs = [d1, s1, d2, s2]
+
+    fuser = RRFFuser(rrf_k=60)
+    seq = HybridRetriever(legs, fuser, NoopReranker(), k_leg=5, k_fused=10, parallel_legs=False)
+    par = HybridRetriever(legs, fuser, NoopReranker(), k_leg=5, k_fused=10, parallel_legs=True)
+
+    t0 = time.perf_counter()
+    seq_hits = seq.retrieve_many(["질의"], k=4)
+    t_seq = time.perf_counter() - t0
+
+    t0 = time.perf_counter()
+    par_hits = par.retrieve_many(["질의"], k=4)
+    t_par = time.perf_counter() - t0
+
+    assert [h.chunk.id for h in par_hits] == [h.chunk.id for h in seq_hits]
+    assert [h.score for h in par_hits] == [h.score for h in seq_hits]
+    assert list(par.last_trace.keys()) == list(seq.last_trace.keys())
+    assert par.last_trace == seq.last_trace
+    assert t_par < t_seq * 0.75
