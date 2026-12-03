@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import threading
-from typing import Protocol
+from collections import Counter
+from typing import Iterable, Protocol
 
 from legal_rag.reranking import Reranker
 from legal_rag.schemas import Chunk, RetrievalFilters, ScoredChunk
@@ -18,15 +19,53 @@ class Retriever(Protocol):
     def retrieve(self, query: str, k: int, filters: RetrievalFilters | None = None) -> list[ScoredChunk]: ...
 
 
+def _dedup_per_doc(
+    hits: list[ScoredChunk],
+    k: int,
+    *,
+    limit: int,
+    exclude_types: frozenset[str],
+) -> list[ScoredChunk]:
+    """Keep at most ``limit`` hits per document_id, leaving excluded types uncapped."""
+    if k <= 0:
+        return []
+    kept: list[ScoredChunk] = []
+    counts: Counter[str] = Counter()
+    for hit in hits:
+        if hit.chunk.document_type in exclude_types:
+            kept.append(hit)
+        else:
+            doc_id = hit.chunk.document_id
+            if counts[doc_id] >= limit:
+                continue
+            counts[doc_id] += 1
+            kept.append(hit)
+        if len(kept) >= k:
+            break
+    return kept
+
+
 class HybridRetriever:
     name = "hybrid"
 
-    def __init__(self, legs: list[Retriever], fuser: Fuser, reranker: Reranker, *, k_leg: int, k_fused: int) -> None:
+    def __init__(
+        self,
+        legs: list[Retriever],
+        fuser: Fuser,
+        reranker: Reranker,
+        *,
+        k_leg: int,
+        k_fused: int,
+        max_chunks_per_doc: int | None = None,
+        dedup_exclude_document_types: Iterable[str] = ("statute",),
+    ) -> None:
         self.legs = legs
         self.fuser = fuser
         self.reranker = reranker
         self.k_leg = k_leg
         self.k_fused = k_fused
+        self.max_chunks_per_doc = max_chunks_per_doc
+        self.dedup_exclude_document_types = frozenset(dedup_exclude_document_types)
         self._trace = threading.local()
 
     @property
@@ -78,6 +117,16 @@ class HybridRetriever:
                 ranked_lists.append(hits)
         fused = self.fuser.fuse(ranked_lists, self.k_fused)
         self.last_trace["fused"] = [(hit.chunk.id, hit.score) for hit in fused]
-        reranked = self.reranker.rerank(rerank_query or (queries[0] if queries else ""), fused, k)
+        rq = rerank_query or (queries[0] if queries else "")
+        if self.max_chunks_per_doc is None:
+            reranked = self.reranker.rerank(rq, fused, k)
+        else:
+            reranked_all = self.reranker.rerank(rq, fused, len(fused))
+            reranked = _dedup_per_doc(
+                reranked_all,
+                k,
+                limit=self.max_chunks_per_doc,
+                exclude_types=self.dedup_exclude_document_types,
+            )
         self.last_trace["reranked"] = [(hit.chunk.id, hit.score) for hit in reranked]
         return reranked

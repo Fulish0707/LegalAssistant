@@ -80,6 +80,10 @@ class RetrievalSettings(_Section):
     # Top hits of every leg that always reach the reranker, whatever their fused score. 0 is plain
     # RRF; see RRFFuser and docs/retrieval-diagnostics.md for why fan-out needs it.
     leg_floor: int = Field(default=0, ge=0)
+    # Cap chunks returned per document_id after reranking (None keeps all).
+    # Statutes are excluded by default because every article of a law shares one document_id.
+    max_chunks_per_doc: int | None = Field(default=None, ge=1)
+    dedup_exclude_document_types: list[str] = Field(default_factory=lambda: ["statute"])
 
 
 class RerankSettings(_Section):

@@ -41,21 +41,24 @@ retrieval:
   # either way; retrieval 2.15 s -> 2.18 s; evidence text 14,000 -> 5,600 characters.
   # Not adopted: the *-struct800-v1 corpora (other questions +7 and +3, the everyday gain not
   # demonstrated, everyday statute 59 -> 55). data/eval/reports/chat_pipeline/retrieval-arms-2026-10-06.
-  corpora: [criminal-v1, civil-v1, administrative-v1, ip-v1, statute-api-full-v1]
+  # Stage 2 Filter B case-law corpora (2026-12-03): structural 1200/1500/400 chunks keeping only
+  # finding / legal_rule / unknown for judgment, constitutional_decision, patent_trial_decision, decision
+  # (duplicate statute docs excluded). Combined with k_fused: 200 and max_chunks_per_doc: 1 (excluding
+  # statute): caselaw_v1 dev n=61 supported@5 34/61 -> 44/61 (+16.4 pp, p=0.0065, gold 10->16),
+  # held-out n=91 51/91 -> 64/91 (+14.3 pp, p=0.0121, gold 24->30, +21/-8), and statute retrieval
+  # non-regression PASS (formal 81/82 -> 81/82, everyday 59/73 -> 60/73).
+  corpora: [criminal-struct1500-v2, civil-struct1500-v2, administrative-struct1500-v2, ip-struct1500-v2, statute-api-full-v1]
   # The laws a case citation may name, and the article text the case-search page shows, come from
   # this corpus only. The four *-v1 corpora hold statutes as windows of several articles, which
   # cannot be read article by article.
   law_corpus: statute-api-full-v1
   # All three depths must match: the reranker sees the fused top-k_fused, built from legs of
   # the same depth. Raising k_fused alone leaves the legs at their default 20.
-  # 50 vs 100 candidates was indistinguishable on the ip-v1 200-case graded pool (Precision@10
-  # -0.006, 95% CI [-0.019, +0.008]), but that fused 2 lists from one corpus. Across four
-  # corpora (8 lists) 100 improved the top 5 on 5 of 10 everyday questions (unjudged) and was
-  # flat on crossdomain-60 (Success@10 0.567 either way) for ~0.7 s more per query with the
-  # fp16 reranker (2026-09-27). Chat answers everyday questions, so 100.
+  # Raised k_fused from 100 -> 200 with Stage 2 corpora (cuts multi-corpus RRF crowding so
+  # single-leg case-law hits reach the cross-encoder; ~2.1s -> ~3.8s median retrieval latency).
   k_dense: 100
   k_sparse: 100
-  k_fused: 100           # what the reranker scores, and what sets its cost
+  k_fused: 200           # what the reranker scores, and what sets its cost
   # Measured on the ip-v1 200-case graded pool (docs/retrieval-diagnostics.md): equal weights cost
   # 0.096 Precision@10 against dense alone (95% CI [0.069, 0.122]); at 0.75 the hybrid matches dense
   # (+0.011, CI [-0.000, 0.022]), so sparse is kept as insurance for lexical queries, not for gain.
@@ -68,6 +71,10 @@ retrieval:
   # Success@10 unchanged, MRR@10 -0.025), within noise at n=60, at no extra cost. The floor fills
   # at most half of k_fused; multi-query /v1/chat is unmeasured (docs/retrieval-diagnostics.md).
   leg_floor: 3
+  # Cap non-statute hits at 1 chunk per document_id so one judgment cannot crowd out sibling
+  # precedents. Exclude statute because every article of a law shares one document_id.
+  max_chunks_per_doc: 1
+  dedup_exclude_document_types: [statute]
 
 rerank:
   # Cross-encoder reranking of the fused top-100 gained 0.076 Precision@10 over the fused
