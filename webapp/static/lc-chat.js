@@ -79,26 +79,31 @@
     );
   }
 
+  function formatInline(raw, interactive){
+    const escaped = esc(raw).replace(/\*\*([^*\n]{1,120})\*\*/g, '<strong>$1</strong>');
+    return linkCites(escaped, interactive);
+  }
+
   function formatAnswer(text, interactive){
     const blocks = String(text || '').trim().split(/\n{2,}/).filter(Boolean);
     if (!blocks.length) return '';
     return '<div class="lc-ans">' + blocks.map((block, i) => {
       if (block.startsWith('※')) {
-        return `<div class="lc-notice${block.includes('확인 필요') ? ' lc-notice-warn' : ''}">${linkCites(esc(block), interactive)}</div>`;
+        return `<div class="lc-notice${block.includes('확인 필요') ? ' lc-notice-warn' : ''}">${formatInline(block, interactive)}</div>`;
       }
       const lines = block.split('\n');
       const head = lines[0].trim();
       if (SECTION_HEADERS.has(head) && lines.length > 1) {
         const rest = lines.slice(1);
         const items = rest.every(l => /^\s*-\s+/.test(l))
-          ? `<ul class="lc-list">${rest.map(l => `<li>${linkCites(esc(l.replace(/^\s*-\s+/, '')), interactive)}</li>`).join('')}</ul>`
-          : `<div class="lc-p">${linkCites(esc(rest.join('\n')), interactive)}</div>`;
+          ? `<ul class="lc-list">${rest.map(l => `<li>${formatInline(l.replace(/^\s*-\s+/, ''), interactive)}</li>`).join('')}</ul>`
+          : `<div class="lc-p">${formatInline(rest.join('\n'), interactive)}</div>`;
         return `<div class="lc-sec"><div class="lc-sec-h">${esc(head)}</div>${items}</div>`;
       }
       if (i === 0 && blocks.length > 1 && !/^(?:판단 보류|정확히 안내하려면|오류:|답변 생성을 중단)/.test(block)) {
-        return `<div class="lc-lead">${linkCites(esc(block), interactive)}</div>`;
+        return `<div class="lc-lead">${formatInline(block, interactive)}</div>`;
       }
-      return `<div class="lc-p">${linkCites(esc(block), interactive)}</div>`;
+      return `<div class="lc-p">${formatInline(block, interactive)}</div>`;
     }).join('') + '</div>';
   }
 

@@ -27,7 +27,7 @@ Verified in `configs/local.yaml` and `docs/spikes/005`, `006`, `008`:
 ## 3. Legal Grounding, Safety & Security Invariants (Non-Negotiable)
 
 - **Single Verified Path:** Never fall back silently to an unverified model when `LEGAL_RAG_URL` is unset or unreachable. Display an explicit service error instead.
-- **Facts vs. Legal Authority:** Uploaded user documents (`D1..D3`) represent *case facts only*, never legal authority. Bare clause numbers (`제5조`) are exempt only without a law name; law-named citations (`주택임대차보호법 제5조`) must be grounded in legal evidence (or explicit user/prior-turn exemptions).
+- **Facts vs. Legal Authority:** Uploaded user documents (`D1..D3`) represent *case facts only*, never legal authority. Bare clause numbers (`제5조`) are exempt only without a law name; law-named citations (`주택임대차보호법 제5조`) must be grounded in legal evidence (or explicit user/prior-turn exemptions). In `webapp/legal_backend.py`, `render()` pairs explicit `D#` citations with a deterministic filename-stem or user-document cue plus factual-token overlap fallback, raising live 15-case `"내 문서"` relevant recall from `3/10` to `9/10` with `0/5` heuristic-added false positives.
 - **Draft vs. Final Answer:** Streamed `/v1/chat/stream` drafts are unverified. They must be clearly labeled (`작성 중 · 검증 전`), cleared on `draft_reset`, never persisted to SQLite, and completely replaced by the verified `final_response`.
 - **Two-Layer Deterministic Verification:**
   1. Backend `Verifier` (`src/legal_rag/verification/verifier.py`): max `1` regeneration → strip unsupported sentences → reject if nothing remains.

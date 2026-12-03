@@ -40,6 +40,64 @@ _LABEL_FIELDS = ("Law", "Article", "Paragraph", "Court", "Authority", "Case numb
 _SOURCE_ID = re.compile(r"\[?(?:LEGAL SOURCE |USER DOCUMENT )?(?<![A-Za-z0-9])([SD]\d+)(?![A-Za-z0-9])\]?")
 DOCUMENT_KIND = "내 문서"
 _SOURCE_GROUP = re.compile(r"\(\s*(%s(?:\s*,\s*%s)*)\s*\)" % (_SOURCE_ID.pattern, _SOURCE_ID.pattern))
+_USER_DOC_CUE = re.compile(
+    r"(?:제공된|올린|올리신|제출한|제출하신|첨부한|첨부하신|사용자의|사용자)\s*(?:자료|문서|계약서|통지서|합의서|판결문)"
+)
+_DATE_TOKEN = re.compile(r"(\d{4})\s*[년.\-/]\s*(\d{1,2})\s*[월.\-/]\s*(\d{1,2})\s*일?")
+_CLAUSE_TOKEN = re.compile(r"(?<![가-힣A-Za-z0-9])(제\s*\d+\s*조(?:\s*의\s*\d+)?)")
+_PCT_TOKEN = re.compile(r"(\d+(?:\.\d+)?)\s*%")
+
+
+def _money_values(text):
+    values = set()
+    for match in re.finditer(r"(\d+(?:,\d{3})+|\d+)\s*원", text):
+        raw = match.group(1).replace(",", "")
+        if raw.isdigit() and int(raw) >= 1000:
+            values.add(int(raw))
+    for match in re.finditer(
+        r"(?:(\d+(?:\.\d+)?)\s*억\s*)?(?:(?:(\d+)\s*천\s*)?(\d+(?:,\d{3})*|\d+)?\s*만\s*)?(?:(\d+)\s*천\s*)?원",
+        text,
+    ):
+        eok, ch_man, man, ch_won = match.groups()
+        if not any((eok, ch_man, man, ch_won)):
+            continue
+        total = 0
+        if eok:
+            total += int(float(eok) * 100_000_000)
+        if ch_man:
+            total += int(ch_man) * 10_000_000
+        if man:
+            total += int(man.replace(",", "")) * 10_000
+        if ch_won:
+            total += int(ch_won) * 1_000
+        if total >= 1000:
+            values.add(total)
+    return values
+
+
+def _fact_tokens(text):
+    tokens = set()
+    for y, m, d in _DATE_TOKEN.findall(text):
+        tokens.add(("date", int(y), int(m), int(d)))
+    for clause in _CLAUSE_TOKEN.findall(text):
+        tokens.add(("clause", re.sub(r"\s+", "", clause)))
+    for pct in _PCT_TOKEN.findall(text):
+        tokens.add(("pct", pct.rstrip("0").rstrip(".") if "." in pct else pct))
+    for won in _money_values(text):
+        tokens.add(("money", won))
+    return tokens
+
+
+def _document_referenced_in_prose(prose, document):
+    """Return True when `prose` cues an uploaded `document` AND matches at least one factual token."""
+    doc_text = document.get("text") or ""
+    if not prose or not doc_text:
+        return False
+    stem = os.path.splitext(os.path.basename(document.get("name") or ""))[0].strip()
+    has_cue = bool(_USER_DOC_CUE.search(prose)) or (len(stem) >= 3 and stem in prose)
+    if not has_cue:
+        return False
+    return bool(_fact_tokens(prose) & _fact_tokens(doc_text))
 
 
 class LegalBackendUnavailable(Exception):
@@ -347,7 +405,11 @@ def render(body, documents=()):
     cited = {citation.get("source_id") for citation in answer.get("citations") or []}
     cited |= set(_SOURCE_ID.findall(prose))
     items = [item for item in (body.get("evidence") or {}).get("items") or [] if item.get("source_id") in cited]
-    used = [(f"D{number}", document) for number, document in enumerate(documents, 1) if f"D{number}" in cited]
+    used = [
+        (f"D{number}", document)
+        for number, document in enumerate(documents, 1)
+        if f"D{number}" in cited or _document_referenced_in_prose(prose, document)
+    ]
     numbers = {source_id: position for position, source_id in
                enumerate([*(item["source_id"] for item in items), *(source_id for source_id, _ in used)], 1)}
     text = _numbered(prose, numbers)

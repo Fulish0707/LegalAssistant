@@ -67,6 +67,38 @@ class RenderWithDocumentsTests(unittest.TestCase):
 
         self.assertEqual([source["kind"] for source in sources], ["법령"])
 
+    def test_document_referenced_by_cue_and_fact_without_d_tag_still_shows_card(self):
+        prose_without_d1 = (
+            "임대차계약서 제5조에 따르면 계약 종료일에 보증금 1억 원을 반환해야 합니다(S1). "
+            "지연 시 연 5% 지연손해금을 청구할 수 있습니다."
+        )
+        doc = {
+            "name": "임대차계약서.txt",
+            "text": "제5조 (보증금의 반환) 임대인은 2026년 8월 31일에 보증금 100,000,000원을 반환한다. 연 5% 지연손해금.",
+            "score": 0.72,
+        }
+        other_doc = {
+            "name": "근로계약서.txt",
+            "text": "제3조 (임금) 월급 3,500,000원을 매월 25일에 지급한다.",
+            "score": 0.45,
+        }
+        text, sources = legal_backend.render(self.body(prose_without_d1), [doc, other_doc])
+
+        self.assertIn("[1]", text)
+        self.assertEqual([s["source"] for s in sources], ["근로기준법 제28조", "임대차계약서.txt"])
+        self.assertEqual(sources[-1]["kind"], "내 문서")
+
+    def test_unrelated_prose_with_generic_word_overlap_does_not_attribute_document(self):
+        doc = {
+            "name": "임대차계약서.txt",
+            "text": "제5조 보증금 120,000,000원을 2026년 8월 31일에 반환한다.",
+            "score": 0.52,
+        }
+        unrelated = "교차로 신호위반 추돌 사고에서는 도로교통법에 따라 과실 비율을 산정합니다(S1). 보증금과 무관합니다."
+        _, sources = legal_backend.render(self.body(unrelated), [doc])
+
+        self.assertEqual([source["kind"] for source in sources], ["법령"])
+
     def test_the_models_long_form_of_a_document_id_is_numbered_too(self):
         text, _ = legal_backend.render(self.body("반환한다고 정합니다 [USER DOCUMENT D1]. 기간은 3개월입니다(S1)."), [LEASE])
 
