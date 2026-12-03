@@ -125,7 +125,7 @@
       <div class="lc-col" style="padding:14px 18px;border-bottom:1px solid var(--border-sub)">
         <div class="lc-between" style="gap:14px">
           <span class="lc-trunc" style="font-size:13px;font-weight:600">${esc(h.source)}</span>
-          <span class="lc-row" style="flex:none">${LC.bar(h.score)}<span class="lc-mono">${LC.pct(h.score)}</span></span>
+          ${h.score == null ? '' : LC.relevanceBadge(h.score)}
         </div>
         <div class="lc-clamp" style="font-size:12.5px;line-height:1.75;color:var(--ink-2);-webkit-line-clamp:4">${esc(h.quote)}</div>
         <a class="lc-link" href="chatbot.html?doc=${encodeURIComponent(h.source)}" style="align-self:flex-start;font-size:11.5px">이 자료로 상담 이어가기</a>
@@ -194,16 +194,15 @@
       P.caseState === '검색 실패' ? '판례를 검색하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       : P.searched ? '검색어에 맞는 판례를 찾지 못했습니다.'
       : '위 검색창에 사건 내용을 입력하세요. 결과가 나오면 왼쪽에서 조문으로 좁힐 수 있습니다.'}</div>`;
-    return list.map(c => `
+    return list.map(c => {
+      const ex = LC.cleanExcerpt(c.quote, c.title);
+      return `
       <div class="lc-card">
         <div class="lc-between" style="gap:14px">
           <span style="font-family:var(--font-serif);font-size:15.5px;font-weight:700">${esc(c.title)}</span>
-          ${c.score == null ? '' : `<span class="lc-row" style="flex:none">
-            ${LC.bar(c.score)}
-            <span class="lc-mono">${LC.pct(c.score)}</span>
-          </span>`}
+          ${c.score == null ? '' : LC.relevanceBadge(c.score)}
         </div>
-        <div class="lc-meta" style="display:flex;gap:6px;flex-wrap:wrap;color:var(--ink-4)">${[c.subject, c.date, c.kind].filter(Boolean).map(esc).join('<span>·</span>')}</div>
+        <div class="lc-meta" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--ink-4)">${[c.subject, c.date, c.kind].filter(Boolean).map(esc).join('<span>·</span>')}${ex.roleBadge ? `<span class="lc-role-pill is-${ex.roleBadge.tone}">${esc(ex.roleBadge.label)}</span>` : ''}</div>
         ${c.statutes.length ? `
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${c.statutes.slice(0, 8).map(s => {
@@ -212,12 +211,13 @@
           }).join('')}
           ${c.statutes.length > 8 ? `<span style="padding:3px 2px;font-size:10.5px;color:var(--ink-4)">외 ${c.statutes.length - 8}개</span>` : ''}
         </div>` : ''}
-        <div class="lc-clamp" style="font-size:var(--fs-sm);line-height:1.75;color:var(--ink-2);white-space:pre-wrap;-webkit-line-clamp:5">${esc(c.quote)}</div>
+        <div class="lc-clamp" style="font-size:var(--fs-sm);line-height:1.75;color:var(--ink-2);white-space:pre-wrap;-webkit-line-clamp:5">${esc(ex.text)}</div>
         <div class="lc-row" style="gap:14px;padding-top:2px">
           <button class="lc-link lc-btn-link" data-act="viewCase" data-key="${esc(c.chunk_id)}" style="font-size:12px">전문 보기</button>
           <a class="lc-link" href="chatbot.html?ask=${encodeURIComponent(c.title)}&case=${encodeURIComponent(c.chunk_id)}" style="font-size:12px;font-weight:500">이 판례로 상담 이어가기</a>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   function main(){

@@ -371,3 +371,75 @@ test('LC.uploadFile surfaces 422 document_rejected in entry and dismissible toas
   assert.equal(h.LC.S.notice, '');
   assert.doesNotMatch(h.elements.app.innerHTML, /class="lc-toast"/);
 });
+
+test('cleanExcerpt strips case headers and role noise while preserving single-line quotes', () => {
+  const h = fullHarness();
+  const judgment = h.LC.cleanExcerpt(
+    '대구지방법원서부지원-2017가단59465 · 판단 [역할: 기관·법원 판단]\n위 인정사실에 의하면 보증금을 반환할 의무가 있습니다.',
+    '대구지방법원 서부지원 2017가단59465'
+  );
+  assert.equal(judgment.text, '위 인정사실에 의하면 보증금을 반환할 의무가 있습니다.');
+  assert.equal(judgment.roleBadge.label, '법원 판단');
+  assert.equal(judgment.roleBadge.tone, 'ok');
+
+  const unknown = h.LC.cleanExcerpt(
+    '서울중앙지방법원-2023가단5103393 [역할: 역할 미상 (판단·주장 구분 미확인)]\n원고는 임대차계약을 체결하였다.',
+    '서울중앙지방법원 2023가단5103393'
+  );
+  assert.equal(unknown.text, '원고는 임대차계약을 체결하였다.');
+  assert.equal(unknown.roleBadge, null);
+
+  const statute = h.LC.cleanExcerpt('임대차는 그 등기가 없는 경우에도 대항력이 생긴다.', '주택임대차보호법 제3조');
+  assert.equal(statute.text, '임대차는 그 등기가 없는 경우에도 대항력이 생긴다.');
+  assert.equal(statute.roleBadge, null);
+});
+
+test('qualitative relevance tiers, list formatting, citation tightening, and collapsed dev/pilot chrome', async () => {
+  const h = fullHarness();
+  await settle();
+  assert.equal(h.LC.relevanceTier(0.91).label, '높은 관련도');
+  assert.equal(h.LC.relevanceTier(0.72).label, '관련 근거');
+  assert.equal(h.LC.relevanceTier(0.35).label, '참고 근거');
+
+  const initHtml = h.elements.app.innerHTML;
+  assert.doesNotMatch(initHtml, /class="lc-pilot-wrap" open/);
+  assert.doesNotMatch(initHtml, /id="refreshKnowledgeButton"/);
+
+  h.click('toggleTools');
+  assert.equal(h.LC.S.toolsOpen, true);
+  assert.match(h.elements.app.innerHTML, /id="refreshKnowledgeButton"/);
+
+  h.emit('input', { target: { id: 'userInput', value: '질문', style: {}, scrollHeight: 40 } });
+  h.click('send');
+  await settle();
+  await settle();
+
+  const rawText = [
+    '임대인은 보증금을 반환해야 합니다 ( [1] 참조).',
+    '계약상 조치:\n1. **내용증명 발송**: <img src=x onerror=alert(1)> 기한을 명시합니다 ([1], [2] 참조).\n2. **임차권등기명령**: 관할 법원에 신청합니다.',
+  ].join('\n\n');
+
+  h.streams[0].push({
+    type: 'final_response',
+    chat_response: rawText,
+    sources: [
+      { source: '대구지방법원 2017가단59465', kind: '판례', quote: '대구지방법원-2017가단59465 [역할: 기관·법원 판단]\n보증금을 반환해야 합니다.', score: 0.94, chunk_id: 'c1' },
+      { source: '임대차계약서.txt', kind: '내 문서', quote: '제5조 보증금 1억 원', score: 0.72 },
+    ],
+    questions: [],
+  });
+  h.streams[0].finish();
+  await settle();
+
+  const html = h.elements.app.innerHTML;
+  assert.match(html, /class="lc-olist"><li><strong>내용증명 발송<\/strong>: &lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(html, /\(\s*<button[^>]*>\[1\]<\/button>\s*참조\s*\)/);
+  assert.match(html, /임대인은 보증금을 반환해야 합니다 <button type="button" class="lc-cite"[^>]*>\[1\]<\/button>\./);
+  assert.match(html, /기한을 명시합니다 <button[^>]*>\[1\]<\/button> <button[^>]*>\[2\]<\/button>\./);
+  assert.match(html, /class="lc-role-pill is-ok">법원 판단<\/span>/);
+  assert.match(html, /class="lc-rel is-high" title="검색 관련도 94%">.*높은 관련도/);
+  assert.match(html, /class="lc-rel is-mid" title="검색 관련도 72%">.*관련 근거/);
+
+  h.click('copy', '1');
+  assert.equal(h.copied[0], rawText);
+});
