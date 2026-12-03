@@ -11,12 +11,14 @@ the user's own words from the window are joined instead (data/eval/condense_fact
 
 from __future__ import annotations
 
+import re
+
 from legal_rag.llm import ChatModel, Message
 from legal_rag.llm.cancel import TurnCancelled
 from legal_rag.llm.prompts import load_prompt
 from legal_rag.schemas import StandaloneQuestion, Turn
 from legal_rag.textutil.refs import extract_case_refs, extract_statute_refs
-from legal_rag.verification.quantities import extract_quantities
+from legal_rag.verification.quantities import Quantity, extract_quantities
 
 from .conversation import render_turns
 
@@ -53,20 +55,45 @@ class QueryCondenser:
         return question
 
 
+def _span_grounded_in_user(question: str, q: Quantity, user_squashed: str) -> bool:
+    """Check whether quantity `q` appears verbatim in `user_squashed` without digit-substring leaks."""
+    raw_squashed = "".join(question[q.start : q.end].split())
+    if not raw_squashed:
+        return False
+    # A shortened month-day date ("10월 1일" from "2025년 10월 1일") parses `q` as "1일" right after "10월".
+    if raw_squashed.endswith("일"):
+        month_prefix = re.search(r"(\d{1,2}\s*월\s*)$", question[: q.start])
+        if month_prefix:
+            month_day = "".join((month_prefix.group(1) + question[q.start : q.end]).split())
+            return bool(re.search(r"(?<![0-9])" + re.escape(month_day) + r"(?![0-9])", user_squashed))
+        left = r"(?<![0-9월])"
+    else:
+        left = r"(?<![0-9])" if raw_squashed[0].isdigit() else ""
+    right = r"(?![0-9])" if raw_squashed[-1].isdigit() else ""
+    return bool(re.search(left + re.escape(raw_squashed) + right, user_squashed))
+
+
 def invented_facts(question: str, *, users: list[str], window: list[str]) -> list[str]:
     """Facts in `question` the conversation does not hold: a date, period, amount, count or rate the
     user never gave (the model writes the prompt's example date, or "2023년 3월에 500만원" for a loan
     of no stated amount), or an article or case number in no turn of the window."""
     user_text = "\n".join(users)
     # Read the user leniently, so the check only misses: "석 달째" is a duration here, not an ordinal,
-    # and a quantity written exactly as the user wrote it ("10월 1일" of "2025년 10월 1일") is theirs.
+    # and a quantity written identically to the user's ("10월 1일" of "2025년 10월 1일") is theirs.
     user_keys = {q.key for q in extract_quantities(user_text.replace("째", ""))}
     user_squashed = "".join(user_text.split())
-    invented = [q.value for q in extract_quantities(question)
-                if q.key not in user_keys and "".join(question[q.start:q.end].split()) not in user_squashed]
+    invented = [
+        q.value
+        for q in extract_quantities(question)
+        if q.key not in user_keys and not _span_grounded_in_user(question, q, user_squashed)
+    ]
     window_text = "\n".join(window)
-    articles = {ref.article for ref in extract_statute_refs(window_text)}
-    invented += [ref.render() for ref in extract_statute_refs(question) if ref.article not in articles]
+    window_refs = extract_statute_refs(window_text)
+    articles = {ref.article for ref in window_refs}
+    laws = {ref.law_name for ref in window_refs if ref.law_name}
+    for ref in extract_statute_refs(question):
+        if ref.article not in articles or (ref.law_name is not None and ref.law_name not in laws and ref.law_name not in window_text):
+            invented.append(ref.render())
     cases = set(extract_case_refs(window_text))
     invented += [case for case in extract_case_refs(question) if case not in cases]
     return invented

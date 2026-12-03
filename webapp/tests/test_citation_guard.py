@@ -50,6 +50,14 @@ class UnsupportedCitationTests(unittest.TestCase):
         answer = "대법원 2010다95062 판결과 2099다1 판결"
         self.assertEqual(unsupported_citations(answer, ["… 대법원 2010다95062 참조"]), ["2099다1"])
 
+    def test_truncated_and_spaced_case_numbers_do_not_bypass_guard(self):
+        """CE4: substring case number 2023다1234 must not pass via 2023다123456, nor spaced 2023 다 5678."""
+        answer = "대법원 2023다1234 판결과 2023 다 5678 판결"
+        self.assertEqual(
+            unsupported_citations(answer, ["대법원 2023다123456 판결"]),
+            ["2023다1234", "2023다5678"],
+        )
+
     def test_generic_words_are_not_law_names(self):
         """"관련 법령 제48조" was read as a law named 법령 and flagged although 제48조 was in evidence."""
         self.assertEqual(unsupported_citations("장관의 권한 관련 법령 제48조에 따라", ["… 제48조(권한의 위임) …"]), [])

@@ -12,6 +12,19 @@ from .citations import article_only
 STRIP_NOTE = "다음 인용은 제공된 근거에서 확인되지 않아 제거되었습니다: "
 
 
+def _needle_pattern(needle: str) -> re.Pattern[str]:
+    """Compile a boundary-safe regex so stripping a ref never deletes longer numerals or sub-articles."""
+    pattern = re.escape(needle)
+    if needle[0].isdigit():
+        pattern = r"(?<![0-9])" + pattern
+    if needle[-1].isdigit():
+        pattern += r"(?![0-9])"
+    if needle.endswith("조"):
+        # 제3조 must not match 제3조의3, as in citation_guard.
+        pattern += r"(?!\s*의\s*\d)"
+    return re.compile(pattern)
+
+
 class VerificationPolicy:
     def __init__(self, max_regenerations: int = 1) -> None:
         self.max_regenerations = max_regenerations
@@ -36,9 +49,10 @@ class VerificationPolicy:
                     bad_ids.add(source_id)
             else:
                 bad_refs.add(issue.detail)
-        # 제3조 must not match 제3조의3, as in citation_guard.
-        needles = [re.compile(re.escape(needle) + r"(?!\s*의\s*\d)")
-                   for needle in {needle for ref in bad_refs for needle in (ref, article_only(ref)) if needle}]
+        needles = [
+            _needle_pattern(needle)
+            for needle in {needle for ref in bad_refs for needle in (ref, article_only(ref)) if needle}
+        ]
 
         def tainted(text: str) -> bool:
             return any(needle.search(text) for needle in needles)

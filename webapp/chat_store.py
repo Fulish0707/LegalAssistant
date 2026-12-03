@@ -103,6 +103,7 @@ def claim_chat_request(conn, user_id, request_id):
     if inserted.rowcount != 1:
         conn.rollback()
         return False
+    conn.commit()
     return True
 
 
