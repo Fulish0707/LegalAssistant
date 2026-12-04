@@ -27,6 +27,7 @@ chroma_db/
 # Tool caches (they also write their own .gitignore, but do not rely on that)
 .pytest_cache/
 .ruff_cache/
+.hypothesis/
 
 # legal_rag data
 data/**
