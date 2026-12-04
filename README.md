@@ -1,5 +1,10 @@
 # 한국어 법률 RAG 에이전트
 
+[![CI](https://github.com/Fulish0707/LegalAssistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Fulish0707/LegalAssistant/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Fulish0707/LegalAssistant)](https://github.com/Fulish0707/LegalAssistant/releases/tag/v1.0.0)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue)](#8-실행-방법)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 이 프로젝트는 한국어 법률 질문에 답합니다. 먼저 법령과 판례를 검색합니다. 그다음 검색한 근거만 사용해 답변을 씁니다. 마지막으로 답변의 인용을 근거와 대조합니다.
 
 ![상담 화면: 가운데에 답변, 오른쪽에 답변이 인용한 근거](docs/images/chat.png)
@@ -230,7 +235,7 @@ flowchart LR
 
 - **코드로 막은 변경은 결과가 분명했습니다.** 문장 규칙으로 숫자 오류를 고치려 한 변경은 한 항목이 오르면 다른 항목이 내렸습니다.
 - **남은 숫자 오류는 지어낸 숫자가 아닙니다.** 모델은 근거나 자료에 있는 숫자를 다른 뜻으로 옮깁니다. 예: 사용자의 "두 달 전"을 "2개월 이내"라는 기한으로 씁니다. 글자 대조로는 이 오류를 잡을 수 없습니다.
-- **시나리오는 8개뿐입니다.** 같은 코드에서도 3회 실행의 점수는 흔들립니다. 작업 기록은 [memory.md](memory.md)에 있습니다.
+- **시나리오는 8개뿐입니다.** 같은 코드에서도 3회 실행의 점수는 흔들립니다. 작업 기록은 [답변 품질 개선 작업 기록](docs/experiments/answer-quality-log-2026-10-06.md)에 있습니다.
 
 ### 6.4 그 뒤에 시험한 변경 (2026-10-09 ~ 10-15)
 

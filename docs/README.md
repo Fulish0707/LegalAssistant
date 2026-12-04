@@ -1,18 +1,19 @@
 # 문서 목차
 
-이 폴더의 문서는 네 종류다. 현재 안내는 이 폴더의 최상위에 있다. 과거 기록은 하위 폴더에 있다.
+이 폴더의 문서는 두 종류다. 현재 안내는 이 폴더의 최상위에 있다. 과거 실험 기록은 하위 폴더에 있다.
 
 | 위치 | 내용 | 읽는 때 |
 |---|---|---|
 | `docs/*.md` | 현재 구현의 설치·실행·평가 안내 | 코드를 실행하거나 수정할 때 |
 | `docs/experiments/` | 시험별 조건, 결과와 결정 | 같은 시험을 다시 하기 전에 |
-| `docs/cleanup/` | 코드베이스 정리 조사와 실행 기록 | 파일의 이전 위치를 찾을 때 |
-| `docs/superpowers/` | 기능별 설계(`specs/`)와 실행 계획(`plans/`) | 구현 이유를 확인할 때 |
 
 ## 현재 안내
 
 - [개발 규칙 및 최소 코드 원칙](engineering-rules.md): 최소 코드 원칙, 서비스 경계, 실험·검증 규칙.
 - [시스템·안전·성능 제약사항](constraints.md): 8GB GPU 예산, 근거·인용 검증 불변식, 기각된 실험 목록.
+- [불변식 및 형식 증명 목록](invariants.md): 결정론적 안전 불변식, Z3 증명, 반례 수정(CE1–CE6), 캐시 격리 규칙.
+- [보안 강화 안내](security-hardening.md): 토큰 인증, 작업 공간 격리, CORS/호스트/업로드 보안 설정.
+- [검색 후 행동 정책 파일럿](action-policy-pilot.md): 임대차 파일럿 의사결정, 예산, 상태 저장 안내.
 - [UX/UI 설계 기준](ux-ui-standards.md): 디자인 토큰, 스트리밍 DOM·신뢰 UX 계약, 정리 대상 UI.
 - [법률 RAG 개발 안내](legal-rag-backend.md): 백엔드 설치, 자료 수집·색인, API.
 - [평가 문서 목차](evaluation-index.md): 검색·답변 평가의 실행 안내와 유지되는 구현.
@@ -28,8 +29,9 @@
 
 원자료는 `data/eval/reports/`에 있다. 이 폴더는 Git 제외 대상이므로 아래 문서가 Git에 남는 결과 기록이다.
 
-답변 시간과 복구 (2026-10-10 ~ 10-12). 정리 상태는 [미채택 시험 정리 기록](experiments/unsuccessful-experiments-cleanup-2026-10-13.md)에 있다.
+답변 시간과 복구 (2026-10-06 ~ 10-12). 정리 상태는 [미채택 시험 정리 기록](experiments/unsuccessful-experiments-cleanup-2026-10-13.md)에 있다.
 
+- [답변 품질 개선 작업 기록 (2026-10-06)](experiments/answer-quality-log-2026-10-06.md)
 - [검증 후 답변 시간 측정](experiments/verified-chat-latency-2026-10-10.md)
 - [답변 반복 억제와 구조화 복구](experiments/answer-recovery-latency-2026-10-10.md)
 - [인용 처리 지연 개선](experiments/citation-latency-2026-10-11.md)
@@ -59,18 +61,7 @@
 - [관련성 Judge 3차 프롬프트](experiments/relevance-judge-prompt-v3.md)
 - [1·2차 비교와 3차 수정 근거](experiments/relevance-judge-v3-review.md)
 
-## 정리 기록 (`cleanup/`)
-
-- [정리 조사 2026-10-04](cleanup/codebase-cleanup-audit-2026-10-04.md)와 [인벤토리](cleanup/codebase-cleanup-inventory-2026-10-04.json)
-- [정리 실행 2026-10-05](cleanup/codebase-cleanup-2026-10-05.md)와 [삭제 목록](cleanup/codebase-cleanup-actions-2026-10-05.json)
-- [Dead code 정리 2026-10-05](cleanup/dead-code-cleanup-2026-10-05.md)와 [삭제 목록](cleanup/dead-code-cleanup-actions-2026-10-05.json)
-- [정리 기록 2026-10-13](cleanup/codebase-cleanup-2026-10-13.md): 테스트 위치, evaluation 폴더, `webapp/`, 문서 폴더.
-
-조사와 인벤토리는 작성 당시의 경로를 기록한다. 현재 경로와 다를 수 있다.
-
 ## 새 문서의 위치
 
 - 현재 구현의 안내는 최상위에 둔다.
 - 날짜가 있는 시험 결과는 `experiments/`에 둔다.
-- 정리 기록은 `cleanup/`에 둔다.
-- 설계와 계획은 `superpowers/specs/`, `superpowers/plans/`에 둔다.
