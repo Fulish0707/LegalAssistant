@@ -8,6 +8,7 @@ import hashlib
 import json
 import threading
 
+from legal_rag.cache import CacheStats, TTLLRUCache
 from legal_rag.config import Settings
 from legal_rag.llm import ChatModel
 from legal_rag.llm.cancel import check_cancelled
@@ -67,6 +68,38 @@ class Orchestrator:
         self.settings = settings
         self._pilot_state = None
         self._pilot_state_lock = threading.Lock()
+        self._response_cache: TTLLRUCache[str, ChatResponse] = TTLLRUCache(
+            settings.rag.response_cache_max_entries,
+            settings.rag.response_cache_ttl_seconds,
+        )
+
+    def clear_cache(self) -> None:
+        self._response_cache.clear()
+        clear_ret = getattr(self.retriever, "clear_cache", None)
+        if callable(clear_ret):
+            clear_ret()
+
+    def cache_stats(self) -> CacheStats:
+        return self._response_cache.stats()
+
+    @staticmethod
+    def _response_cache_key(
+        message: str,
+        *,
+        settings: Settings,
+        model_name: str | None,
+        user_documents: Sequence[UserDocument],
+        pinned: Sequence[Chunk],
+    ) -> str:
+        normalized_message = " ".join(message.strip().split())
+        payload = {
+            "q": normalized_message,
+            "settings": settings.hash(),
+            "model": model_name,
+            "docs": [(doc.name, hashlib.sha256(doc.text.encode("utf-8")).hexdigest()) for doc in user_documents],
+            "pinned": [chunk.id for chunk in pinned],
+        }
+        return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
     @classmethod
     def from_components(cls, *, settings: Settings, retriever: Retriever, model: ChatModel, store: ConversationStore, verifier: Verifier, policy: VerificationPolicy) -> "Orchestrator":
@@ -151,6 +184,35 @@ class Orchestrator:
             ).encode()).hexdigest()
         history = self.store.get(history_id).turns
         self.store.append(history_id, Turn(role="user", content=message, created_at=_now()))
+
+        cache_key: str | None = None
+        if self._response_cache.enabled and policy_scope is None and not history:
+            cache_key = self._response_cache_key(
+                message,
+                settings=self.settings,
+                model_name=getattr(self.generator.model, "name", None),
+                user_documents=user_documents,
+                pinned=pinned,
+            )
+            cached = self._response_cache.get(cache_key)
+            if cached is not None and cached.kind == "answer" and cached.answer is not None:
+                check_cancelled()
+                announce("write")
+                if on_draft is not None:
+                    on_draft(cached.answer.analysis)
+                if cached.trace is not None:
+                    trace.analysis = cached.trace.analysis
+                    trace.search_queries = list(cached.trace.search_queries)
+                    trace.retrieved = {k: list(v) for k, v in cached.trace.retrieved.items()}
+                    trace.evidence_ids = list(cached.trace.evidence_ids)
+                    trace.verification = cached.trace.verification
+                recorder.finish(policy_action="cache_hit")
+                self._remember(
+                    history_id,
+                    f"{cached.answer.summary}\n{cached.answer.analysis}".strip(),
+                    list(trace.evidence_ids),
+                )
+                return cached.model_copy(update={"conversation_id": conversation_id, "trace": trace})
 
         check_cancelled()
         announce("analyze")
@@ -252,8 +314,19 @@ class Orchestrator:
             trace.unverified_case_sources = cited
         check_cancelled()
         self._remember(history_id, f"{answer.summary}\n{answer.analysis}".strip(), trace.evidence_ids)
-        return ChatResponse(kind="answer", conversation_id=conversation_id, answer=answer, evidence=bundle, verification=report,
-                            prior_refs=prior_refs, trace=trace, suppress_followup_questions=policy_scope is not None)
+        response = ChatResponse(
+            kind="answer",
+            conversation_id=conversation_id,
+            answer=answer,
+            evidence=bundle,
+            verification=report,
+            prior_refs=prior_refs,
+            trace=trace,
+            suppress_followup_questions=policy_scope is not None,
+        )
+        if cache_key is not None and action == VerificationAction.accept and report.ok and not cited:
+            self._response_cache.set(cache_key, response)
+        return response
 
     def _run_policy_loop(
         self, *, message, question, history, user_documents, hits, bundle, k, filters,

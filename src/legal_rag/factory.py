@@ -130,6 +130,8 @@ def build_hybrid_retriever(
         k_fused=settings.retrieval.k_fused,
         max_chunks_per_doc=settings.retrieval.max_chunks_per_doc,
         dedup_exclude_document_types=settings.retrieval.dedup_exclude_document_types,
+        cache_max_entries=settings.retrieval.cache_max_entries,
+        cache_ttl_seconds=settings.retrieval.cache_ttl_seconds,
     )
 
 

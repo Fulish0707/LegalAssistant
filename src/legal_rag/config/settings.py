@@ -84,6 +84,8 @@ class RetrievalSettings(_Section):
     # Statutes are excluded by default because every article of a law shares one document_id.
     max_chunks_per_doc: int | None = Field(default=None, ge=1)
     dedup_exclude_document_types: list[str] = Field(default_factory=lambda: ["statute"])
+    cache_max_entries: int = Field(default=0, ge=0)
+    cache_ttl_seconds: float = Field(default=600.0, ge=0.0)
 
 
 class RerankSettings(_Section):
@@ -138,6 +140,8 @@ class RagSettings(_Section):
     context_neighbor_radius: int = Field(default=0, ge=0, le=2)
     context_neighbor_corpora: list[str] = Field(default_factory=list)
     max_context_chars: int | None = Field(default=None, ge=1)
+    response_cache_max_entries: int = Field(default=0, ge=0)
+    response_cache_ttl_seconds: float = Field(default=1800.0, ge=0.0)
 
 
 class ApiSettings(_Section):

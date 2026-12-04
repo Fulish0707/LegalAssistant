@@ -75,6 +75,8 @@ retrieval:
   # precedents. Exclude statute because every article of a law shares one document_id.
   max_chunks_per_doc: 1
   dedup_exclude_document_types: [statute]
+  cache_max_entries: 256
+  cache_ttl_seconds: 600.0
 
 rerank:
   # Cross-encoder reranking of the fused top-100 gained 0.076 Precision@10 over the fused
@@ -94,6 +96,8 @@ rag:
   # Both modes preserve the complete schema, token budget, and verification.
   # Experimental opt-in: LEGAL_RAG__RAG__ANSWER_STYLE=concise.
   answer_style: full
+  response_cache_max_entries: 256
+  response_cache_ttl_seconds: 1800.0
 
 api:
   # Load BM25, bge-m3 and the reranker at startup instead of on the first request.

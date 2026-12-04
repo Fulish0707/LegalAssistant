@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
+import copy
+import json
 import threading
 from collections import Counter
 from typing import Iterable, Protocol, Sequence
 
+from legal_rag.cache import CacheStats, TTLLRUCache
 from legal_rag.reranking import Reranker
 from legal_rag.schemas import Chunk, RetrievalFilters, ScoredChunk
 
@@ -71,6 +74,8 @@ class HybridRetriever:
         max_chunks_per_doc: int | None = None,
         dedup_exclude_document_types: Iterable[str] = ("statute",),
         parallel_legs: bool = True,
+        cache_max_entries: int = 0,
+        cache_ttl_seconds: float = 600.0,
     ) -> None:
         self.legs = legs
         self.fuser = fuser
@@ -81,6 +86,15 @@ class HybridRetriever:
         self.dedup_exclude_document_types = frozenset(dedup_exclude_document_types)
         self.parallel_legs = parallel_legs
         self._trace = threading.local()
+        self._cache: TTLLRUCache[str, tuple[list[ScoredChunk], dict[str, list[tuple[str, float]]]]] = TTLLRUCache(
+            cache_max_entries, cache_ttl_seconds
+        )
+
+    def clear_cache(self) -> None:
+        self._cache.clear()
+
+    def cache_stats(self) -> CacheStats:
+        return self._cache.stats()
 
     @property
     def last_trace(self) -> dict[str, list[tuple[str, float]]]:
@@ -176,6 +190,18 @@ class HybridRetriever:
             ]
 
     def retrieve_many(self, queries: list[str], k: int, filters: RetrievalFilters | None = None, rerank_query: str | None = None) -> list[ScoredChunk]:
+        cache_key = None
+        if self._cache.enabled:
+            cache_key = json.dumps(
+                [list(queries), k, filters.model_dump(mode="json") if filters else None, rerank_query],
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+            cached = self._cache.get(cache_key)
+            if cached is not None:
+                cached_hits, cached_trace = cached
+                self.last_trace = copy.deepcopy(cached_trace)
+                return [hit.model_copy() for hit in cached_hits]
         self.last_trace = {}
         if self.parallel_legs and _can_parallelize_legs(self.legs):
             collected = self._collect_legs_parallel(queries, filters)
@@ -199,4 +225,6 @@ class HybridRetriever:
                 exclude_types=self.dedup_exclude_document_types,
             )
         self.last_trace["reranked"] = [(hit.chunk.id, hit.score) for hit in reranked]
+        if cache_key is not None:
+            self._cache.set(cache_key, ([hit.model_copy() for hit in reranked], copy.deepcopy(self.last_trace)))
         return reranked

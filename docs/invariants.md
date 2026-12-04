@@ -33,6 +33,9 @@ This document catalogs every deterministic invariant across the `legal_rag` back
   - `webapp/chat_store.py` strict multi-tenant `user_id` isolation + at-most-once `claim_chat_request` locking + non-reusable conversation numbering (`f73086a`, `6e95786`).
   - `webapp/citation_guard.py` short/full title matching (`daabd44`), generic word exclusion (`0d5ab6c`), truncated case isolation (`CE4`), and `FIGURE_NOTICE` triggering.
   - `webapp/turn_control.py` semaphore slot conservation under normal completion, exceptions, and early stream `.close()`, plus `PINNED_CASES_KEPT` recency eviction (`d0a953c`).
+- **Retrieval & Verified Response Cache Isolation (`INV-CACHE-1`, `INV-CACHE-2`, `test_caching.py`, `test_cache_props.py`):**
+  - **INV-CACHE-1 (`Orchestrator._response_cache`):** Only `policy_scope is None` single-turn (`not history`) answers passing `VerificationAction.accept`, `report.ok`, and zero unconfirmed case-source downgrades may populate the cache; cache keys bind normalized query + `Settings.hash()` + model name + SHA-256 of every uploaded user document `(name, text)` + ordered pinned chunk IDs; cache hits still persist user+assistant turns into `ConversationStore` so follow-up turns preserve full context.
+  - **INV-CACHE-2 (`HybridRetriever._cache`, `TTLLRUCache`):** Entries are strictly bounded (`len <= max_entries`) with monotonic TTL expiry, preserve deep-copied `last_trace`, and never conflate differing `filters`, `k`, or `rerank_query`.
 
 ## 4. Documented Intentional Relaxations
 
