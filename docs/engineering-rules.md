@@ -8,7 +8,7 @@ These rules govern all product, backend, frontend, and evaluation changes in thi
 2. **Edit existing primitives in place.** Do not introduce wrapper classes, speculative abstractions, extra factories, or unused configuration knobs until a concrete second caller requires them.
 3. **Zero new dependencies by default.** Do not add Python packages (`pyproject.toml`, `webapp/requirements.txt`) or JS/npm packages unless installed libraries and native browser APIs cannot solve the task.
 4. **Keep `webapp/` zero-build vanilla JS.** Preserve the `window.LC` shell and page module pattern (`webapp/static/lc-*.js`). Do not introduce a bundler, React, or a CSS framework unless explicitly approved as a separate architecture decision.
-5. **Prefer deterministic code guards over fragile prompt rules.** Empirical rounds (`memory.md`) established that deterministic code filters (e.g., `analyzer` user-ref filtering, `prior_refs` scoping) fix failure modes cleanly, whereas prompt-only rules trade one error class for another.
+5. **Prefer deterministic code guards over fragile prompt rules.** Empirical rounds (`docs/experiments/answer-quality-log-2026-10-06.md`) established that deterministic code filters (e.g., `analyzer` user-ref filtering, `prior_refs` scoping) fix failure modes cleanly, whereas prompt-only rules trade one error class for another.
 6. **Clean up failed experiments.** Revert rejected experimental code and flags promptly rather than accumulating dead branches; only keep explicitly approved opt-in pilots.
 
 ## 2. Service & Module Boundaries
